@@ -1,6 +1,6 @@
 {
   "name": "cpr-night-city-map",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "Real-time Three.js 3D Night City Interactive Map module for Cyberpunk RED in Foundry VTT v14",
   "type": "module",
   "license": "MIT",

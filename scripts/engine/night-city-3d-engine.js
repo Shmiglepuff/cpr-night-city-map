@@ -19,8 +19,8 @@ import { buildNightCityLandmarks } from "./city-landmarks.js";
 import {
   buildInstancedSkyline,
   buildNightCityTraffic,
-  createHoloGroundMaterial,
 } from "./city-buildings.js";
+import { buildNightCityTerrain } from "./city-terrain.js";
 import { buildDistrictHoloLabels, Pins3DLayer } from "./pins-3d.js";
 
 /**
@@ -129,16 +129,12 @@ export class NightCity3DEngine {
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 
-        const groundGeom = new THREE.PlaneGeometry(WORLD_WIDTH, WORLD_HEIGHT);
-        this._groundHolo = createHoloGroundMaterial(THREE, texture);
         this._groundTexture = texture;
-        this._groundMesh = new THREE.Mesh(groundGeom, this._groundHolo.material);
-        this._groundMesh.rotation.x = -Math.PI / 2;
-        this._groundMesh.position.y = 0;
-        this.scene.add(this._groundMesh);
+        this._terrain = buildNightCityTerrain(THREE, texture, texture.image);
+        this.scene.add(this._terrain.group);
 
         // Extract authentic city-block footprints right from the artwork pixels
-        // and extrude 2,500+ GPU-instanced glowing 3D buildings!
+        // and extrude solid matte architectural 3D buildings!
         const buildingList = sampleCityBuildingsFromArtwork(
           texture.image,
           this._landmarks.exclusions,
@@ -280,7 +276,7 @@ export class NightCity3DEngine {
       }
     }
 
-    this._groundHolo?.update(this._elapsed);
+    this._terrain?.update(this._elapsed);
     this._landmarks?.update(this._elapsed);
     this._skyline?.update(this._elapsed);
     this._traffic.update(this._elapsed);
@@ -317,9 +313,8 @@ export class NightCity3DEngine {
     this._traffic?.dispose();
     this._districtLabels?.dispose();
     this.pinsLayer?.dispose();
-    this._groundMesh?.geometry?.dispose();
+    this._terrain?.dispose();
     this._groundTexture?.dispose();
-    this._groundMesh?.material?.dispose();
     this.renderer?.dispose();
     this.renderer?.domElement?.remove();
   }
