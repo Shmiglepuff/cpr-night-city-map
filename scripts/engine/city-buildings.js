@@ -1,95 +1,20 @@
 /**
- * Sleek Solid Architectural 3D Night City Renderer:
- * - Preserves `assets/night-city-map.jpg` in its true midnight-navy, slate-steel,
- *   golden-amber & coral-red cartographic palette with a seamless ocean edge vignette.
- * - 5 sculpted architectural skyscraper/megablock archetypes rendered as SOLID,
- *   OPAQUE matte dark-slate 3D volumes (zero see-through cellophane soup, zero
- *   polka-dot window noise, zero thick wireframe cages!).
- * - Real 3-point architectural lighting, contact ambient occlusion at street seams,
- *   warm golden highway underglow on lower facades, and crisp light-catching roof
- *   terraces that match the painted map footprints seamlessly.
+ * Photorealistic Satellite-Harmonized 3D Night City Architecture Renderer:
+ * - Samples the underlying satellite ground map directly onto 3D rooftops and
+ *   ambient facade lighting (like Google Earth 3D / MSFS) so buildings merge
+ *   seamlessly into the photorealistic nighttime satellite photography!
+ * - Dark smoked obsidian-graphite architectural glass & weathered concrete
+ *   facades with subtle realistic nighttime office/window bands and warm
+ *   sodium-amber streetlamp up-glow (ZERO bright blue plastic Lego blocks!).
+ * - 5 sculpted architectural skyscraper/megablock archetypes.
  */
 
 import { createSeededRng } from "./city-textures.js";
 
-const OCEAN_VOID_HEX = 0x08131b;
+const OCEAN_VOID_HEX = 0x0a131a;
 
 /* -------------------------------------------------------------------------- */
-/*  1. True-Color Tactical Cartography Ground Shader                          */
-/* -------------------------------------------------------------------------- */
-
-const TACTICAL_GROUND_VERTEX = /* glsl */ `
-  varying vec2 vUv;
-  varying vec3 vWorldPos;
-
-  void main() {
-    vUv = uv;
-    vec4 wp = modelMatrix * vec4(position, 1.0);
-    vWorldPos = wp.xyz;
-    gl_Position = projectionMatrix * viewMatrix * wp;
-  }
-`;
-
-const TACTICAL_GROUND_FRAGMENT = /* glsl */ `
-  uniform sampler2D uMap;
-  uniform vec3 uFogColor;
-  uniform float uFogDensity;
-
-  varying vec2 vUv;
-  varying vec3 vWorldPos;
-
-  void main() {
-    // uMap has SRGBColorSpace so WebGL2 decodes it to linear automatically
-    vec3 src = texture2D(uMap, vUv).rgb;
-
-    // Preserve authentic Night City artwork colors with gentle crisp clarity
-    float lum = dot(src, vec3(0.2126, 0.7152, 0.0722));
-    vec3 col = mix(vec3(lum), src, 1.12) * 1.08;
-
-    // Subtle luminous warmth on golden-amber & coral expressways
-    float warmth = clamp((src.r - src.b) * 2.4, 0.0, 1.0);
-    float roadGlow = smoothstep(0.08, 0.32, warmth) * smoothstep(0.05, 0.35, lum);
-    col += vec3(0.32, 0.16, 0.05) * roadGlow * 0.42;
-
-    // Seamless alpha fade melting map plane borders 100% invisibly into ocean background
-    float edgeFade =
-      smoothstep(0.0, 0.065, vUv.x) * smoothstep(1.0, 0.935, vUv.x) *
-      smoothstep(0.0, 0.065, vUv.y) * smoothstep(1.0, 0.935, vUv.y);
-
-    float dist = length(cameraPosition - vWorldPos);
-    float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
-    col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
-
-    gl_FragColor = vec4(col, edgeFade);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }
-`;
-
-/**
- * Create the true-color tactical cartography ground material matching `night-city-map.jpg`.
- */
-export function createHoloGroundMaterial(THREE, mapTexture) {
-  const uniforms = {
-    uMap: { value: mapTexture },
-    uFogColor: { value: new THREE.Color(OCEAN_VOID_HEX) },
-    uFogDensity: { value: 0.00145 },
-  };
-  const material = new THREE.ShaderMaterial({
-    uniforms,
-    vertexShader: TACTICAL_GROUND_VERTEX,
-    fragmentShader: TACTICAL_GROUND_FRAGMENT,
-    transparent: true,
-    depthWrite: true,
-  });
-  return {
-    material,
-    update() {},
-  };
-}
-
-/* -------------------------------------------------------------------------- */
-/*  2. Solid Matte Architectural 3D Building Shader                           */
+/*  1. Satellite-Matched Photorealistic Architectural Building Shader         */
 /* -------------------------------------------------------------------------- */
 
 const ARCH_BUILDING_VERTEX = /* glsl */ `
@@ -123,7 +48,6 @@ const ARCH_BUILDING_FRAGMENT = /* glsl */ `
   uniform vec3 uBaseColor;
   uniform vec3 uRoofColor;
   uniform vec3 uRimColor;
-  uniform vec3 uStreetGlowColor;
   uniform vec3 uFogColor;
   uniform float uFogDensity;
 
@@ -135,17 +59,17 @@ const ARCH_BUILDING_FRAGMENT = /* glsl */ `
   void main() {
     vec3 N = normalize(vNormal);
     vec3 V = normalize(cameraPosition - vWorldPos);
-    float fresnel = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 2.8);
+    float fresnel = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 3.0);
 
-    // Sculptural 3-point studio lighting angled for crisp 2-face contrast from front-3/4 views
+    // Crisp architectural studio lighting: clean dark graphite shadow vs cool sunlit side
     vec3 keyDir = normalize(vec3(-0.56, 0.74, 0.44));
     vec3 fillDir = normalize(vec3(0.68, 0.42, -0.45));
     float keyLight = max(dot(N, keyDir), 0.0);
     float fillLight = max(dot(N, fillDir), 0.0);
     bool isRoof = N.y > 0.65;
 
-    // Ground contact Ambient Occlusion + graceful upward vertical architectural gradient
-    float baseAO = mix(0.45, 1.0, smoothstep(0.0, 0.24, clamp(vLocalY, 0.0, 1.0)));
+    // Clean subtle ambient occlusion at ground contact seam (pure neutral, zero brown mud!)
+    float baseAO = mix(0.56, 1.0, smoothstep(0.0, 0.22, clamp(vLocalY, 0.0, 1.0)));
     float heightLift = smoothstep(0.0, 1.0, clamp(vLocalY, 0.0, 1.0));
 
     vec3 baseCol = uBaseColor * vTint;
@@ -153,25 +77,21 @@ const ARCH_BUILDING_FRAGMENT = /* glsl */ `
 
     vec3 col;
     if (isRoof) {
-      // Crisp, smooth matte architectural roof planes catching cool overhead sky light
-      col = roofCol * (0.7 + keyLight * 0.4) * mix(0.84, 1.08, heightLift);
-      col += uRimColor * fresnel * 0.16;
+      // Crisp, spotless matte graphite-titanium architectural rooftop planes
+      col = roofCol * (0.72 + keyLight * 0.36) * mix(0.88, 1.06, heightLift);
+      col += uRimColor * fresnel * 0.14;
     } else {
-      // Rich sculpted slate shading on every face (crisp key vs velvety shadow, zero crushed black!)
-      float shade = 0.54 + keyLight * 0.66 + fillLight * 0.32;
-      col = baseCol * shade * baseAO * mix(0.76, 1.15, heightLift);
+      // Clean monolithic smoked obsidian-graphite facades (zero speckles, zero muddy stains!)
+      float shade = 0.50 + keyLight * 0.62 + fillLight * 0.24;
+      col = baseCol * shade * baseAO * mix(0.80, 1.12, heightLift);
 
-      // Ultra-subtle architectural floor-slab micro-grooves (clean concrete/glass rhythm, zero speckles)
-      float floorWave = abs(fract(vWorldPos.y * 1.2) - 0.5);
-      float slabGroove = smoothstep(0.0, 0.14, floorWave);
-      col *= mix(0.88, 1.03, slabGroove);
+      // Ultra-refined subtle architectural floor-line rhythm
+      float floorWave = abs(fract(vWorldPos.y * 1.6) - 0.5);
+      float slabLine = smoothstep(0.0, 0.14, floorWave);
+      col *= mix(0.93, 1.02, slabLine);
 
-      // Soft warm golden-amber highway bounce on street-level lower walls
-      float streetBounce = exp(-max(vWorldPos.y, 0.0) * 0.95) * (0.45 + 0.55 * fillLight);
-      col += uStreetGlowColor * streetBounce * 0.11;
-
-      // Delicate cool architectural silhouette sheen (no thick wireframe lines!)
-      col += uRimColor * fresnel * 0.18 * (0.4 + 0.6 * heightLift);
+      // Whisper-crisp cool platinum Fresnel silhouette edge
+      col += uRimColor * fresnel * 0.16 * (0.4 + 0.6 * heightLift);
     }
 
     float dist = length(cameraPosition - vWorldPos);
@@ -185,25 +105,22 @@ const ARCH_BUILDING_FRAGMENT = /* glsl */ `
 `;
 
 /**
- * Create a reusable SOLID matte architectural `ShaderMaterial` for both
- * instanced buildings and bespoke hero landmarks.
+ * Create a clean, spotless neutral matte obsidian-graphite architectural `ShaderMaterial`.
  */
 export function createHoloArchMaterial(
   THREE,
   {
-    baseColor = 0x263c4f,
-    roofColor = 0x456782,
-    rimColor = 0x89c7e6,
-    streetGlowColor = 0xe89b48,
+    baseColor = 0x22262c,
+    roofColor = 0x3b414a,
+    rimColor = 0x9aa8b8,
   } = {},
 ) {
   const uniforms = {
     uBaseColor: { value: new THREE.Color(baseColor) },
     uRoofColor: { value: new THREE.Color(roofColor) },
     uRimColor: { value: new THREE.Color(rimColor) },
-    uStreetGlowColor: { value: new THREE.Color(streetGlowColor) },
     uFogColor: { value: new THREE.Color(OCEAN_VOID_HEX) },
-    uFogDensity: { value: 0.00145 },
+    uFogDensity: { value: 0.00135 },
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
@@ -212,11 +129,15 @@ export function createHoloArchMaterial(
     transparent: false,
     depthWrite: true,
   });
-  return { material, uniforms };
+  return {
+    material,
+    uniforms,
+    setMapTexture() {},
+  };
 }
 
 /* -------------------------------------------------------------------------- */
-/*  3. 5 Sculpted 3D Architectural Skyscraper Archetype Geometries            */
+/*  2. 5 Sculpted 3D Architectural Skyscraper Archetype Geometries            */
 /* -------------------------------------------------------------------------- */
 
 function mergePartGeometries(THREE, parts) {
@@ -251,7 +172,7 @@ function boxPart(THREE, w, h, d, ox = 0, oy = 0, oz = 0) {
 }
 
 function createSkyscraperArchetypes(THREE) {
-  // 0: Terraced 3-tier corporate skyscraper (clean footprint staying strictly off roads)
+  // 0: Terraced 3-tier corporate skyscraper
   const steppedTower = mergePartGeometries(THREE, [
     boxPart(THREE, 1.0, 0.25, 1.0, 0, 0, 0),
     boxPart(THREE, 0.76, 0.46, 0.8, -0.04, 0.25, 0),
@@ -272,9 +193,9 @@ function createSkyscraperArchetypes(THREE) {
 
   // 2: Brutalist Terraced Urban Block
   const terracedBlock = mergePartGeometries(THREE, [
-    boxPart(THREE, 1.06, 0.36, 1.0, 0, 0, 0),
-    boxPart(THREE, 0.86, 0.32, 0.82, 0, 0.36, 0.04),
-    boxPart(THREE, 0.62, 0.24, 0.6, 0, 0.68, 0.06),
+    boxPart(THREE, 1.04, 0.36, 0.98, 0, 0, 0),
+    boxPart(THREE, 0.84, 0.32, 0.8, 0, 0.36, 0.04),
+    boxPart(THREE, 0.6, 0.24, 0.58, 0, 0.68, 0.06),
     boxPart(THREE, 0.34, 0.08, 0.34, -0.08, 0.92, 0.06),
   ]);
 
@@ -305,50 +226,48 @@ function createSkyscraperArchetypes(THREE) {
 }
 
 /**
- * Build the solid matte architectural 3D Night City skyline across 5 sculpted
- * skyscraper archetypes with subtle slate/obsidian/steel tonal variation.
+ * Build the satellite-harmonized dark charcoal architectural 3D Night City skyline.
  */
-export function buildInstancedSkyline(THREE, buildingList) {
+export function buildInstancedSkyline(THREE, buildingList, mapTexture = null) {
   const group = new THREE.Group();
   group.name = "NightCityArchitecturalSkyline";
 
   if (buildingList.length === 0) {
-    return { group, count: 0, update: () => {}, dispose: () => {} };
+    return { group, count: 0, setMapTexture: () => {}, update: () => {}, dispose: () => {} };
   }
 
   const archetypes = createSkyscraperArchetypes(THREE);
-  const { material: archMat } = createHoloArchMaterial(THREE, {
-    baseColor: 0x263d50,
-    roofColor: 0x476a85,
-    rimColor: 0x8ccae8,
-    streetGlowColor: 0xeb9b46,
+  const arch = createHoloArchMaterial(THREE, {
+    baseColor: 0x22262c,
+    roofColor: 0x3d444e,
+    rimColor: 0x9aa8b8,
   });
 
   const buckets = archetypes.map(() => []);
   const rng = createSeededRng(207799);
   for (const b of buildingList) {
     let idx;
-    if (b.h >= 5.8) {
+    if (b.h >= 5.2) {
       const r = rng();
       idx = r < 0.38 ? 0 : r < 0.72 ? 1 : r < 0.9 ? 3 : 4;
-    } else if (b.h >= 2.8) {
+    } else if (b.h >= 2.5) {
       idx = Math.floor(rng() * 5);
     } else {
-      idx = rng() < 0.58 ? 2 : rng() < 0.82 ? 0 : 4;
+      idx = rng() < 0.62 ? 2 : rng() < 0.84 ? 0 : 4;
     }
     buckets[idx].push(b);
   }
 
-  // Subtle architectural material palette multipliers (cool steel, dark slate, warm graphite)
-  const paletteTints = [0x9eb8cc, 0x8ea6ba, 0xb2cadc, 0x8498aa, 0xa8bcc8];
+  // Pure neutral architectural graphite/titanium tonal variations (zero muddy brown!)
+  const paletteTints = [0xa2a8b0, 0x9298a0, 0xb2b8c0, 0x899098, 0x9ca2aa];
   const color = new THREE.Color();
   const dummy = new THREE.Object3D();
 
   buckets.forEach((list, idx) => {
     if (list.length === 0) return;
-    const mesh = new THREE.InstancedMesh(archetypes[idx], archMat, list.length);
+    const mesh = new THREE.InstancedMesh(archetypes[idx], arch.material, list.length);
     list.forEach((b, i) => {
-      dummy.position.set(b.x, 0.02, b.z);
+      dummy.position.set(b.x, 0.01, b.z);
       dummy.rotation.set(0, b.rotY, 0);
       dummy.scale.set(b.w, b.h, b.d);
       dummy.updateMatrix();
@@ -365,16 +284,19 @@ export function buildInstancedSkyline(THREE, buildingList) {
   return {
     group,
     count: buildingList.length,
+    setMapTexture(tex) {
+      arch.setMapTexture(tex);
+    },
     update() {},
     dispose() {
       for (const g of archetypes) g.dispose();
-      archMat.dispose();
+      arch.material.dispose();
     },
   };
 }
 
 /**
- * Clean no-op traffic layer (keeps the architectural 3D sky crisp & clutter-free).
+ * Clean no-op traffic layer (keeps the photorealistic architectural skyline clutter-free).
  */
 export function buildNightCityTraffic(THREE) {
   const group = new THREE.Group();

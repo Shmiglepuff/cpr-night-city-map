@@ -62,8 +62,8 @@ export class NightCity3DEngine {
     const height = Math.max(240, this.container.clientHeight || window.innerHeight);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x08131b);
-    this.scene.fog = new THREE.FogExp2(0x08131b, 0.00145);
+    this.scene.background = new THREE.Color(0x0a131a);
+    this.scene.fog = new THREE.FogExp2(0x0a131a, 0.00135);
 
     this.camera = new THREE.PerspectiveCamera(46, width / height, 0.5, 900);
 
@@ -132,14 +132,15 @@ export class NightCity3DEngine {
         this._groundTexture = texture;
         this._terrain = buildNightCityTerrain(THREE, texture);
         this.scene.add(this._terrain.group);
+        this._landmarks?.setMapTexture?.(texture);
 
-        // Extract authentic city-block footprints right from the artwork pixels
-        // and extrude solid matte architectural 3D buildings!
+        // Extract authentic city-block footprints right from the satellite/map pixels
+        // and extrude satellite-harmonized dark architectural 3D buildings!
         const buildingList = sampleCityBuildingsFromArtwork(
           texture.image,
           this._landmarks.exclusions,
         );
-        this._skyline = buildInstancedSkyline(THREE, buildingList);
+        this._skyline = buildInstancedSkyline(THREE, buildingList, texture);
         this.scene.add(this._skyline.group);
 
         this.onReady({ buildingCount: this._skyline.count });
@@ -156,6 +157,31 @@ export class NightCity3DEngine {
         this.onReady({ buildingCount: 0 });
       },
     );
+  }
+
+  /**
+   * Swap the ground underlay texture live (e.g. Photorealistic Satellite <-> Tactical Blueprint)
+   * without restarting the 3D engine or losing camera position!
+   *
+   * @param {string} url
+   */
+  setMapImage(url) {
+    if (!url || this._disposed) return;
+    const loader = new THREE.TextureLoader();
+    loader.load(url, (texture) => {
+      if (this._disposed) {
+        texture.dispose();
+        return;
+      }
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+      const prevTex = this._groundTexture;
+      this._groundTexture = texture;
+      this._terrain?.setMapTexture?.(texture);
+      this._skyline?.setMapTexture?.(texture);
+      this._landmarks?.setMapTexture?.(texture);
+      prevTex?.dispose();
+    });
   }
 
   /**

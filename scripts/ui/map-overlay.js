@@ -6,8 +6,10 @@
 
 import {
   DEFAULT_MAP_IMAGE,
+  MAP_ASSET_VERSION,
   MODULE_ID,
   SETTINGS_KEYS,
+  TACTICAL_MAP_IMAGE,
 } from "../data/constants.js";
 import { getCategory, PIN_CATEGORIES } from "../data/categories.js";
 import { NightCity3DEngine } from "../engine/night-city-3d-engine.js";
@@ -39,7 +41,7 @@ import {
 function ensureStylesheetLoaded() {
   const id = "cpr-ncm-runtime-css";
   if (document.getElementById(id)) return;
-  const href = `modules/${MODULE_ID}/styles/night-city-map.css`;
+  const href = `modules/${MODULE_ID}/styles/night-city-map.css?v=${MAP_ASSET_VERSION}`;
   const alreadyLinked = [...document.styleSheets].some((sheet) =>
     sheet.href?.includes("night-city-map.css"),
   );
@@ -77,6 +79,7 @@ class NightCity3DOverlay {
     this.selectedPinId = null;
     this.movingPinId = null;
     this.isTopView = false;
+    this.mapStyle = "satellite";
     this.searchOpen = false;
     this.searchQuery = "";
     this.activeCategory = "all";
@@ -298,6 +301,9 @@ class NightCity3DOverlay {
                </button>`
             : ""
         }
+        <button type="button" class="ncm3d-pill ncm3d-pill-icon" data-ncm-act="toggleMapStyle" title="${esc("CPR_NCM.controls.mapStyleHint")}">
+          <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+        </button>
         <button type="button" class="ncm3d-pill" data-ncm-act="toggleAngle" title="${esc("CPR_NCM.controls.angleHint")}">
           <i class="fa-solid fa-cube" aria-hidden="true"></i>
           <span data-ncm-angle-label>3D</span>
@@ -355,9 +361,15 @@ class NightCity3DOverlay {
       game.settings.get(MODULE_ID, SETTINGS_KEYS.CUSTOM_MAP_IMAGE) || "",
     ).trim();
 
+    const baseImg =
+      customImg ||
+      (this.mapStyle === "tactical" ? TACTICAL_MAP_IMAGE : DEFAULT_MAP_IMAGE);
+    const sep = baseImg.includes("?") ? "&" : "?";
+    const mapImageUrl = `${baseImg}${sep}v=${MAP_ASSET_VERSION}`;
+
     this.engine = new NightCity3DEngine({
       container,
-      mapImageUrl: customImg || DEFAULT_MAP_IMAGE,
+      mapImageUrl,
       lang: resolveLang(),
       onSelectPin: (pinId) => {
         this.focusPin(pinId);
@@ -464,6 +476,16 @@ class NightCity3DOverlay {
     }
     if (action === "zoomOut") {
       this.engine?.cameraRig.zoomBy(1.32);
+      return;
+    }
+    if (action === "toggleMapStyle") {
+      this.mapStyle = this.mapStyle === "satellite" ? "tactical" : "satellite";
+      const nextImg =
+        this.mapStyle === "tactical" ? TACTICAL_MAP_IMAGE : DEFAULT_MAP_IMAGE;
+      this.engine?.setMapImage(`${nextImg}?v=${MAP_ASSET_VERSION}`);
+      this.rootEl
+        ?.querySelector('[data-ncm-act="toggleMapStyle"]')
+        ?.classList.toggle("is-active", this.mapStyle === "tactical");
       return;
     }
     if (action === "toggleAngle") {

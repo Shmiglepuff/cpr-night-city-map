@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { DEFAULT_MAP_IMAGE, MODULE_ID } from "../scripts/data/constants.js";
+import { DEFAULT_MAP_IMAGE, MODULE_ID, TACTICAL_MAP_IMAGE } from "../scripts/data/constants.js";
 import { getCategory, isValidCategory, PIN_CATEGORIES } from "../scripts/data/categories.js";
 import { DISTRICT_LABELS, NIGHT_CITY_LOCATIONS } from "../scripts/data/locations.js";
 import {
@@ -38,6 +38,7 @@ describe("Bundled Three.js Vendor & Night City Assets", () => {
       "vendor/three.core.min.js",
       "vendor/THREE-LICENSE",
       DEFAULT_MAP_IMAGE.replace(`modules/${MODULE_ID}/`, ""),
+      TACTICAL_MAP_IMAGE.replace(`modules/${MODULE_ID}/`, ""),
     ]) {
       const abs = path.join(rootDir, rel);
       assert.ok(fs.existsSync(abs), `Missing required asset: ${rel}`);

@@ -5,6 +5,7 @@
       "topBarTooltip": "Open or close the interactive 3D Night City Map (Shift+M)",
       "addPin": "+ Pin",
       "angleHint": "Toggle 3D angled skyline and 2D overhead view",
+      "mapStyleHint": "Switch ground map: Photorealistic Satellite / Tactical Grid",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "reset": "Reset camera (R)",

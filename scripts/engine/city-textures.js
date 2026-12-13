@@ -1,7 +1,8 @@
 /**
  * Deterministic PRNG and smart pixel-footprint sampler extracting real Night
- * City urban blocks from `assets/night-city-map.jpg` with strict ocean,
- * highway, runway, and landmark clearance.
+ * City urban blocks from either the photorealistic satellite map OR the
+ * tactical blueprint map while strictly preserving ocean, highways, bridges,
+ * Morro Rock runways, Dogtown arena, and Badlands canyon ridges.
  */
 
 import {
@@ -29,13 +30,9 @@ export function createSeededRng(seed) {
 }
 
 /**
- * Sample `assets/night-city-map.jpg` pixels to extrude clean architectural
- * city blocks strictly over genuine painted urban footprints while preserving
- * every glowing golden/coral highway, bridge, canal, and Morro Rock runway.
- *
- * @param {HTMLImageElement} image
- * @param {Array<{ x: number, z: number, radius: number }>} exclusionZones
- * @returns {Array<{ x: number, z: number, w: number, d: number, h: number, rotY: number }>}
+ * Sample map pixels to extrude clean architectural 3D city blocks strictly over
+ * genuine urban footprints while preserving every illuminated highway, canal,
+ * harbor, Morro Rock runway, and Badlands desert canyon.
  */
 export function sampleCityBuildingsFromArtwork(image, exclusionZones = []) {
   const sampleW = 280;
@@ -51,16 +48,16 @@ export function sampleCityBuildingsFromArtwork(image, exclusionZones = []) {
   const buildings = [];
   const step = 2;
 
-  // Well-proportioned architectural heights so avenues & landmarks read dramatically
+  // Natural urban silhouette heights matching the photorealistic satellite scale
   const heightProfile = {
-    "city-center": { minH: 2.8, maxH: 11.2, density: 0.78 },
-    westbrook: { minH: 1.4, maxH: 5.2, density: 0.68 },
-    watson: { minH: 1.4, maxH: 4.8, density: 0.7 },
-    heywood: { minH: 1.2, maxH: 4.2, density: 0.64 },
-    "santo-domingo": { minH: 0.75, maxH: 2.6, density: 0.54 },
-    dogtown: { minH: 0.9, maxH: 3.6, density: 0.5 },
-    pacifica: { minH: 0.85, maxH: 3.1, density: 0.48 },
-    badlands: { minH: 0.45, maxH: 1.2, density: 0.22 },
+    "city-center": { minH: 2.6, maxH: 10.6, density: 0.76 },
+    westbrook: { minH: 1.2, maxH: 4.6, density: 0.62 },
+    watson: { minH: 1.2, maxH: 4.4, density: 0.68 },
+    heywood: { minH: 1.0, maxH: 3.8, density: 0.6 },
+    "santo-domingo": { minH: 0.55, maxH: 2.1, density: 0.44 },
+    dogtown: { minH: 0.75, maxH: 3.0, density: 0.44 },
+    pacifica: { minH: 0.7, maxH: 2.6, density: 0.42 },
+    badlands: { minH: 0.4, maxH: 0.9, density: 0.0 },
   };
 
   for (let sy = 4; sy < sampleH - 4; sy += step) {
@@ -72,34 +69,35 @@ export function sampleCityBuildingsFromArtwork(image, exclusionZones = []) {
 
       const brightness = (r + g + b) / 3;
       const warmth = r - b;
+      const chroma = Math.max(r, g, b) - Math.min(r, g, b);
 
-      // Skip deep midnight ocean & dark topography
-      if (brightness < 30) continue;
-      // Keep every golden-amber & coral-red highway crisp and unobstructed!
-      if (warmth > 18 && brightness > 48) continue;
-      if (r > 115 && g < 95) continue;
+      // Skip deep water, canals & shadowed desert ground
+      if (brightness < 34) continue;
+      // Skip bright golden-amber streetlights/highways and warm desert cliffs cleanly!
+      if (warmth > 22 && brightness > 56) continue;
+      if (r > 135 && g > 105 && b < 88) continue;
 
       const px = (sx / sampleW) * MAP_PIXEL_WIDTH;
       const py = (sy / sampleH) * MAP_PIXEL_HEIGHT;
       const district = detectDistrict(px, py);
 
-      // Keep bay waters and Morro Rock orbital island pristine
-      if (district === "bay" || district === "morro-rock") continue;
-      if (px < 1095 && py > 460 && py < 1060) continue;
+      // Keep bay waters, Morro Rock island, and rugged Badlands canyons 100% pure satellite!
+      if (district === "bay" || district === "morro-rock" || district === "badlands") continue;
+      if (px < 1075 && py > 460 && py < 1075) continue;
+      // Keep eastern North Oak wooded canyon hills clear past the urban rim
+      if (px > 1860 && py < 820) continue;
 
-      // Badlands only extrudes actual illuminated desert compounds
-      if (district === "badlands" && brightness < 52) continue;
-
-      // Require steel-blue painted urban building footprints
-      const isUrbanBlock = b >= r - 8 && brightness >= 38;
-      if (!isUrbanBlock && district !== "city-center") continue;
+      // Accept realistic neutral concrete/slate rooftops (low chroma grey OR steel-blue)
+      const isConcreteRoof = chroma < 28 && brightness >= 40 && brightness <= 155;
+      const isSteelBlock = b >= r - 12 && brightness >= 38;
+      if (!isConcreteRoof && !isSteelBlock && district !== "city-center") continue;
 
       const hp = heightProfile[district] ?? getDistrictSkylineProfile(district);
-      if (rng() > hp.density) continue;
+      if (hp.density <= 0 || rng() > hp.density) continue;
 
       const world = pixelToWorld(px, py);
-      const wx = world.x + (rng() - 0.5) * 0.95;
-      const wz = world.z + (rng() - 0.5) * 0.95;
+      const wx = world.x + (rng() - 0.5) * 0.9;
+      const wz = world.z + (rng() - 0.5) * 0.9;
 
       let blocked = false;
       for (const zone of exclusionZones) {
@@ -112,7 +110,6 @@ export function sampleCityBuildingsFromArtwork(image, exclusionZones = []) {
       }
       if (blocked) continue;
 
-      // Graceful skyline taper outward from Corpo Plaza
       const distCore = Math.hypot(wx + 1.1, wz - 2.3);
       const coreBoost =
         district === "city-center"
@@ -120,12 +117,11 @@ export function sampleCityBuildingsFromArtwork(image, exclusionZones = []) {
           : 1.0;
 
       const h =
-        (hp.minH + Math.pow(rng(), 1.8) * (hp.maxH - hp.minH)) * coreBoost;
+        (hp.minH + Math.pow(rng(), 1.85) * (hp.maxH - hp.minH)) * coreBoost;
 
-      // Solid urban architectural footprints (never thin spikes!)
-      const baseFoot = district === "santo-domingo" ? 1.05 : 0.88;
-      const w = baseFoot + rng() * (district === "santo-domingo" ? 1.35 : 0.95);
-      const d = baseFoot + rng() * (district === "santo-domingo" ? 1.35 : 0.95);
+      const baseFoot = district === "santo-domingo" ? 0.92 : 0.82;
+      const w = baseFoot + rng() * (district === "santo-domingo" ? 1.15 : 0.88);
+      const d = baseFoot + rng() * (district === "santo-domingo" ? 1.15 : 0.88);
 
       buildings.push({
         x: wx,

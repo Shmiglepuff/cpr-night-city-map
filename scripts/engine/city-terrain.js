@@ -7,7 +7,7 @@
 
 import { WORLD_HEIGHT, WORLD_WIDTH } from "./coords.js";
 
-const OCEAN_VOID_HEX = 0x08131b;
+const OCEAN_VOID_HEX = 0x0a131a;
 
 const PURE_UNDERLAY_VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -77,6 +77,9 @@ export function buildNightCityTerrain(THREE, mapTexture) {
 
   return {
     group,
+    setMapTexture(tex) {
+      uniforms.uMap.value = tex;
+    },
     update() {},
     dispose() {
       geom.dispose();
