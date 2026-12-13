@@ -1,6 +1,6 @@
 /**
  * Packages the Foundry VTT v14 module into `release/module.json` and
- * `release/cpr-night-city-map.zip` without requiring external zip binaries on Linux/macOS/Windows.
+ * `release/cpr-night-city-map.zip` with `module.json` at the archive root.
  */
 
 import fs from "node:fs";
@@ -37,15 +37,15 @@ fs.writeFileSync(path.join(stageDir, "module.json"), manifestText, "utf8");
 const includePaths = [
   "LICENSE",
   "README.md",
+  "assets",
   "lang",
   "styles",
-  "templates",
   "scripts/main.js",
   "scripts/hooks.js",
   "scripts/settings.js",
-  "scripts/app",
   "scripts/data",
-  "scripts/state",
+  "scripts/scene",
+  "scripts/ui",
 ];
 
 for (const rel of includePaths) {

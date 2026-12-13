@@ -1,57 +1,53 @@
 /**
- * Module entrypoint for `cpr-night-city-map` (Foundry VTT v14).
- * Wires settings, keybindings, UI hooks, templates, starter pins, socket sync,
- * and exposes a clean public API at `game.modules.get("cpr-night-city-map").api`.
+ * Entrypoint for `cpr-night-city-map` v2.0.0 — Native Foundry VTT v14 Canvas
+ * Night City Interactive Map with bespoke cartographic art & native Map Notes.
  */
 
 import { MODULE_ID } from "./data/constants.js";
 import { registerModuleSettings } from "./settings.js";
 import { registerKeybindings, registerUiHooks } from "./hooks.js";
 import {
-  ensureStarterPinsSeeded,
-  getStoredPins,
-} from "./state/pin-store.js";
-import {
-  broadcastPing,
-  deletePin,
-  registerSocketListener,
-  savePin,
-} from "./state/socket-sync.js";
-import NightCityMapApp from "./app/night-city-map-app.js";
-
-const TEMPLATE_PATHS = [
-  `modules/${MODULE_ID}/templates/night-city-map.hbs`,
-  `modules/${MODULE_ID}/templates/partials/toolbar.hbs`,
-  `modules/${MODULE_ID}/templates/partials/sidebar.hbs`,
-  `modules/${MODULE_ID}/templates/partials/tactical-stage.hbs`,
-  `modules/${MODULE_ID}/templates/partials/piggyback-stage.hbs`,
-  `modules/${MODULE_ID}/templates/partials/pin-drawer.hbs`,
-];
+  ensureNightCityMap,
+  findNightCityJournal,
+  findNightCityScene,
+  openNightCityScene,
+  seedStarterLocations,
+  toggleNightCityScene,
+} from "./scene/night-city-scene.js";
+import { createNativePin, startPinPlacement } from "./scene/pin-creator.js";
+import { registerSocketListener } from "./scene/socket-sync.js";
+import { syncTopBarDock } from "./ui/top-bar.js";
 
 Hooks.once("init", () => {
   registerModuleSettings();
   registerKeybindings();
   registerUiHooks();
 
-  foundry.applications.handlebars.loadTemplates(TEMPLATE_PATHS);
-
   const mod = game.modules.get(MODULE_ID);
   if (mod) {
     mod.api = Object.freeze({
-      open: (options) => NightCityMapApp.open(options),
-      toggle: () => NightCityMapApp.toggle(),
-      focusPin: (pinId) => NightCityMapApp.open({ focusPinId: pinId }),
-      getPins: () => getStoredPins(),
-      addPin: (pin) => savePin(pin),
-      deletePin: (pinId) => deletePin(pinId),
-      ping: (payload) => broadcastPing(payload),
-      AppClass: NightCityMapApp,
+      open: () => openNightCityScene(),
+      toggle: () => toggleNightCityScene(),
+      placePin: () => startPinPlacement(),
+      createPin: (pin) => createNativePin(pin),
+      getScene: () => findNightCityScene(),
+      getJournal: () => findNightCityJournal(),
+      ensureMap: (opts) => ensureNightCityMap(opts),
+      restoreLandmarks: async () => {
+        const { scene, journal } = await ensureNightCityMap({
+          seedMissingPins: false,
+        });
+        if (!scene || !journal) return 0;
+        return seedStarterLocations(scene, journal);
+      },
     });
   }
 });
 
 Hooks.once("ready", async () => {
   registerSocketListener();
-  await ensureStarterPinsSeeded();
-  Hooks.callAll("cprNcmSyncTopBar");
+  if (game.users.activeGM === game.user) {
+    await ensureNightCityMap({ seedMissingPins: true });
+  }
+  syncTopBarDock();
 });

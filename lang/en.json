@@ -1,81 +1,16 @@
 {
   "CPR_NCM": {
-    "window": {
-      "title": "Night City Interactive Map"
-    },
-    "header": {
-      "subtitle": "Dataterm Tactical Atlas // 2045–2077"
-    },
     "controls": {
       "openMap": "Night City Map",
-      "topBarTooltip": "Open or close the Night City Interactive Map (Shift+M)"
+      "backToScene": "Back to Scene",
+      "topBarTooltip": "Switch to the Night City map scene or return to your previous scene (Shift+M)",
+      "addPin": "+ Pin",
+      "cancelPin": "Cancel",
+      "addPinTooltip": "Click anywhere on the Night City map to drop a new marker"
     },
     "keybinding": {
       "toggleName": "Toggle Night City Map",
-      "toggleHint": "Open or close the interactive Night City Atlas and Piggyback Live map."
-    },
-    "mode": {
-      "tactical": "Tactical Atlas (Pins)",
-      "piggyback": "Piggyback Live (2077)"
-    },
-    "toolbar": {
-      "sidebar": "Directory",
-      "toggleSidebar": "Show or hide marker directory",
-      "placePin": "Place Pin",
-      "placePinHint": "Click on the map to place a new custom marker (or Shift+Click / Right-Click)",
-      "lockDragHint": "Lock or unlock dragging pins on the map",
-      "zoomIn": "Zoom in",
-      "zoomOut": "Zoom out",
-      "fitView": "Fit map to window",
-      "reload": "Reload",
-      "reloadLive": "Reload Piggyback Live map",
-      "openExternal": "Open in Browser",
-      "openExternalHint": "Open Piggyback Night City map in a new browser tab"
-    },
-    "aria": {
-      "mapWorkspace": "Night City interactive map workspace",
-      "viewModes": "Map view modes",
-      "mapActions": "Map tools",
-      "zoomControls": "Map zoom controls",
-      "sidebar": "Markers directory and filters",
-      "tacticalCanvas": "Tactical Night City vector canvas",
-      "customMapImage": "Custom Night City background map",
-      "pinDrawer": "Marker inspector and editor"
-    },
-    "sidebar": {
-      "searchLabel": "Search markers",
-      "searchPlaceholder": "Search markers, notes, districts...",
-      "categories": "Categories",
-      "reset": "Reset",
-      "markers": "Markers",
-      "addMarker": "New Pin",
-      "addMarkerTitle": "Create a new marker at the center of the current view",
-      "noMarkers": "No markers match the active filters.",
-      "clearFilters": "Clear Filters",
-      "layers": "Map Layers",
-      "dataTools": "Map & JSON Tools"
-    },
-    "filter": {
-      "allDistricts": "All Districts",
-      "allStatuses": "All Statuses",
-      "visibilityAll": "Visibility: All",
-      "visibilityPublic": "Visible to Players",
-      "visibilityGmOnly": "GM-Only Secrets"
-    },
-    "layer": {
-      "pinLabels": "Pin Labels",
-      "districts": "Districts",
-      "highways": "Highways",
-      "ncart": "NCART Rail",
-      "labels": "Map Labels",
-      "grid": "Tactical Grid"
-    },
-    "tools": {
-      "customMap": "Custom Map Image",
-      "vectorMap": "Use Vector Atlas",
-      "exportJson": "Export JSON",
-      "importJson": "Import JSON",
-      "restoreStarters": "Restore Landmarks"
+      "toggleHint": "Switch directly to the Night City scene on the canvas or return to your previous scene."
     },
     "category": {
       "fixer": "Fixer",
@@ -86,138 +21,43 @@
       "gang": "Gang Turf",
       "safehouse": "Safehouse",
       "vendor": "Vendor",
-      "ncpd": "NCPD / Alert",
       "transit": "Transit / Hub",
       "landmark": "Landmark",
       "note": "Custom Note"
     },
-    "district": {
-      "watson": "Watson",
-      "westbrook": "Westbrook",
-      "cityCenter": "City Center",
-      "heywood": "Heywood",
-      "santoDomingo": "Santo Domingo",
-      "pacifica": "Pacifica",
-      "dogtown": "Dogtown",
-      "morroRock": "Morro Rock",
-      "badlands": "Badlands",
-      "bay": "Del Coronado Bay"
-    },
-    "threat": {
-      "corporate": "Corporate Zone",
-      "highSecurity": "High Security",
-      "moderate": "Moderate Zone",
-      "industrial": "Industrial Zone",
-      "combatZone": "Combat Zone",
-      "orbital": "Orbital Sector",
-      "outskirts": "Nomad Outskirts"
-    },
-    "status": {
-      "active": "Active",
-      "rumor": "Intel / Rumor",
-      "hostile": "Hostile",
-      "completed": "Completed"
-    },
-    "drawer": {
-      "newTitle": "New Marker",
-      "editTitle": "Edit Marker",
-      "noNotes": "No tactical notes logged for this location yet.",
-      "author": "Logged by"
-    },
-    "field": {
+    "dialog": {
+      "title": "New Night City Marker",
       "name": "Marker Name",
-      "category": "Category",
-      "district": "District",
-      "status": "Status",
-      "visibility": "Visibility",
-      "customColor": "Custom Color",
-      "gmOnly": "GM Only",
-      "notes": "Tactical Notes & Intel",
-      "linkedDocument": "Linked Foundry Document"
-    },
-    "placeholder": {
-      "name": "e.g. Afterlife, Arasaka Warehouse...",
-      "notes": "Fixer contacts, security details, patrol schedules, loot...",
-      "dropDocument": "Drag & drop an Actor, JournalEntry, or Scene from Foundry sidebar"
-    },
-    "action": {
-      "save": "Save Marker",
-      "cancel": "Cancel",
-      "close": "Close",
-      "edit": "Edit",
-      "delete": "Delete",
-      "ping": "Ping",
-      "pingAll": "Ping Table",
-      "focus": "Focus",
-      "openDoc": "Open Sheet",
-      "unlink": "Unlink document",
-      "pickOnMap": "Pick",
-      "pickOnMapHint": "Click directly on the map to set coordinates"
-    },
-    "banner": {
-      "placeMode": "Placement Mode: click anywhere on the map to drop a new marker",
-      "pickCoords": "Click anywhere on the map to assign coordinates to this marker"
-    },
-    "hint": {
-      "tacticalControls": "Drag to pan · Wheel to zoom · Right-Click or Shift+Click to place pin · Alt+Click to ping · Drag pins to move",
-      "piggybackControls": "Live Piggyback 2077 view · Your custom Foundry pins remain available in the sidebar and Tactical Atlas tab",
-      "placeMode": "Click anywhere on the map to place a new marker",
-      "pickingCoords": "Click on the map to capture X / Y coordinates"
-    },
-    "piggyback": {
-      "bannerText": "Official Piggyback Cyberpunk 2077 Live Map (embedded). Switch to Tactical Atlas to place & drag custom Foundry pins.",
-      "switchToPins": "Open Custom Pins Map",
-      "loading": "Connecting to maps.piggyback.com/cyberpunk-2077/maps/night-city...",
-      "iframeTitle": "Official Cyberpunk 2077 Night City Interactive Map by Piggyback"
-    },
-    "confirm": {
-      "deleteTitle": "Delete Marker",
-      "deleteBody": "Delete marker <strong>{name}</strong> from the Night City map?"
+      "namePlaceholder": "e.g. Afterlife, Arasaka Warehouse...",
+      "category": "Icon / Category",
+      "notes": "Notes",
+      "notesPlaceholder": "Contacts, intel, security details...",
+      "gmOnly": "GM Only (hidden from players)",
+      "create": "Place Marker"
     },
     "toast": {
-      "pinSaved": "Marker \"{name}\" saved to Night City Map.",
-      "pinDeleted": "Marker \"{name}\" deleted.",
-      "pinMoved": "Moved \"{name}\" to {district}.",
-      "pingSent": "Broadcasted tactical ping for \"{name}\".",
-      "remotePing": "{user} pinged \"{label}\" on the Night City Map.",
-      "docLinked": "Linked Foundry document \"{name}\".",
-      "linkNotFound": "Linked Foundry document could not be found in this world.",
-      "noPermission": "You do not have permission to edit this marker.",
-      "noActiveGm": "A GM must be connected to save player markers.",
-      "customMapUpdated": "Custom Night City background image updated.",
-      "customMapReset": "Restored built-in Night City Tactical Vector Atlas.",
-      "exported": "Exported {count} Night City markers to JSON.",
-      "imported": "Imported {count} markers into Night City Map.",
-      "importError": "Could not import markers JSON: {error}",
-      "startersRestored": "Missing iconic Night City landmarks have been restored."
+      "clickToPlace": "Click anywhere on the Night City map to place your marker (Right-Click or Esc to cancel).",
+      "pinCreated": "Marker \"{name}\" placed on Night City Map.",
+      "noPermission": "Players are not allowed to place markers on the Night City Map.",
+      "noActiveGm": "A GM must be connected to save a player marker.",
+      "sceneNotReady": "Ask the GM to join the world once so the Night City scene can be initialized."
     },
     "settings": {
-      "playerPermission": {
-        "name": "Player Marker Permissions",
-        "hint": "Control who can place, drag, edit, and delete custom Night City markers.",
-        "gm": "GM Only",
-        "own": "Players can add & edit their own markers",
-        "all": "Collaborative (Players can edit any public marker)"
+      "allowPlayerPins": {
+        "name": "Allow Players to Place Markers",
+        "hint": "Let players drop custom markers on the Night City map using the + Pin button."
+      },
+      "showDistrictLabels": {
+        "name": "Show District Name Labels",
+        "hint": "Display subtle district titles on the Night City map scene."
       },
       "customMapImage": {
         "name": "Custom Night City Map Image",
-        "hint": "Optional high-resolution image file (PNG/WebP/JPG) used instead of the built-in vector atlas."
-      },
-      "piggybackUrl": {
-        "name": "Piggyback Live Map URL",
-        "hint": "URL embedded in the Piggyback Live tab (defaults to the official Cyberpunk 2077 Night City map)."
-      },
-      "defaultViewMode": {
-        "name": "Default Opening View",
-        "hint": "Choose whether the window opens directly on the Tactical Atlas (custom pins) or Piggyback Live."
-      },
-      "showPinLabels": {
-        "name": "Show Pin Name Labels",
-        "hint": "Display marker names beneath icons on the tactical map."
+        "hint": "Optional custom map artwork replacing the bundled Night City map background."
       },
       "showTopBarButton": {
         "name": "Show Top-Bar Map Button",
-        "hint": "Dock a quick-launch Night City Map button at the top center of the Foundry VTT screen."
+        "hint": "Display the quick-switch Night City Map button centered at the top of the screen."
       }
     }
   }

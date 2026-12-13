@@ -1,78 +1,76 @@
 /**
- * Curated Cyberpunk RED / Night City marker categories with Font Awesome icons
- * and neon visual accents.
+ * Curated Cyberpunk RED map pin categories mapped directly to bespoke
+ * dark-neon hexagonal SVG icons rendered natively on Foundry's WebGL canvas.
  */
+
+import { MODULE_ID } from "./constants.js";
+
+const iconPath = (name) => `modules/${MODULE_ID}/assets/icons/${name}.svg`;
 
 export const PIN_CATEGORIES = Object.freeze([
   {
     id: "fixer",
-    icon: "fa-solid fa-handshake",
+    icon: iconPath("fixer"),
     color: "#fcee0a",
     labelKey: "CPR_NCM.category.fixer",
   },
   {
     id: "gig",
-    icon: "fa-solid fa-crosshairs",
+    icon: iconPath("gig"),
     color: "#ff003c",
     labelKey: "CPR_NCM.category.gig",
   },
   {
     id: "ripperdoc",
-    icon: "fa-solid fa-staff-snake",
+    icon: iconPath("ripperdoc"),
     color: "#00f0ff",
     labelKey: "CPR_NCM.category.ripperdoc",
   },
   {
     id: "club",
-    icon: "fa-solid fa-martini-glass-citrus",
+    icon: iconPath("club"),
     color: "#ff2a85",
     labelKey: "CPR_NCM.category.club",
   },
   {
     id: "corp",
-    icon: "fa-solid fa-building-shield",
+    icon: iconPath("corp"),
     color: "#38bdf8",
     labelKey: "CPR_NCM.category.corp",
   },
   {
     id: "gang",
-    icon: "fa-solid fa-skull",
+    icon: iconPath("gang"),
     color: "#ff6b1a",
     labelKey: "CPR_NCM.category.gang",
   },
   {
     id: "safehouse",
-    icon: "fa-solid fa-house-lock",
+    icon: iconPath("safehouse"),
     color: "#00ff9d",
     labelKey: "CPR_NCM.category.safehouse",
   },
   {
     id: "vendor",
-    icon: "fa-solid fa-cart-shopping",
-    color: "#a855f7",
+    icon: iconPath("vendor"),
+    color: "#c084fc",
     labelKey: "CPR_NCM.category.vendor",
   },
   {
-    id: "ncpd",
-    icon: "fa-solid fa-shield-halved",
-    color: "#60a5fa",
-    labelKey: "CPR_NCM.category.ncpd",
-  },
-  {
     id: "transit",
-    icon: "fa-solid fa-train-subway",
+    icon: iconPath("transit"),
     color: "#2dd4bf",
     labelKey: "CPR_NCM.category.transit",
   },
   {
     id: "landmark",
-    icon: "fa-solid fa-monument",
+    icon: iconPath("landmark"),
     color: "#f59e0b",
     labelKey: "CPR_NCM.category.landmark",
   },
   {
     id: "note",
-    icon: "fa-solid fa-thumbtack",
+    icon: iconPath("note"),
     color: "#e2e8f0",
     labelKey: "CPR_NCM.category.note",
   },
@@ -91,7 +89,7 @@ export function getCategory(id) {
 }
 
 /**
- * Check whether a category identifier is recognized.
+ * Check whether a category identifier is valid.
  *
  * @param {string} id
  * @returns {boolean}

@@ -1,7 +1,7 @@
 {
   "name": "cpr-night-city-map",
-  "version": "1.0.1",
-  "description": "Interactive Night City Atlas & Piggyback Live Map module for Cyberpunk RED in Foundry VTT v14",
+  "version": "2.0.0",
+  "description": "Native Foundry VTT v14 Canvas Night City Map & Custom Map Notes module for Cyberpunk RED",
   "type": "module",
   "license": "MIT",
   "repository": {
