@@ -127,7 +127,10 @@ export class NightCity3DEngine {
           return;
         }
         texture.colorSpace = THREE.SRGBColorSpace;
-        texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+        texture.generateMipmaps = true;
+        texture.minFilter = THREE.LinearMipmapLinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        texture.anisotropy = Math.min(16, this.renderer.capabilities.getMaxAnisotropy());
 
         this._groundTexture = texture;
         this._terrain = buildNightCityTerrain(THREE, texture);
@@ -174,7 +177,10 @@ export class NightCity3DEngine {
         return;
       }
       texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+      texture.generateMipmaps = true;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.anisotropy = Math.min(16, this.renderer.capabilities.getMaxAnisotropy());
       const prevTex = this._groundTexture;
       this._groundTexture = texture;
       this._terrain?.setMapTexture?.(texture);

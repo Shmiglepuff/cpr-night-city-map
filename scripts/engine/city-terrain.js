@@ -29,16 +29,33 @@ const PURE_UNDERLAY_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vWorldPos;
 
-  void main() {
-    // Crisp 1:1 sampling of the exact Night City underlay artwork
-    vec3 col = texture2D(uMap, vUv).rgb;
+  float hash21(vec2 p) {
+    p = fract(p * vec2(127.1, 311.7));
+    p += dot(p, p + 34.5);
+    return fract(p.x * p.y);
+  }
 
-    // Seamless outer-edge alpha fade so map plane melts invisibly into #08131b ocean
+  void main() {
+    // Crisp 4K texture sampling with subtle close-up micro-sharpness
+    vec3 col = texture2D(uMap, vUv).rgb;
+    float camDist = length(cameraPosition - vWorldPos);
+
+    // Subtle organic asphalt/rock micro-detail strictly at deep street zoom (zero grid lines!)
+    float nearFade = 1.0 - smoothstep(22.0, 58.0, camDist);
+    if (nearFade > 0.01) {
+      float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      float landMask = smoothstep(0.018, 0.06, lum);
+      float g1 = hash21(floor(vWorldPos.xz * 18.0)) - 0.5;
+      float g2 = hash21(floor(vWorldPos.xz * 42.0)) - 0.5;
+      float micro = (g1 * 0.65 + g2 * 0.35) * nearFade * landMask;
+      col *= 1.0 + micro * 0.10;
+    }
+
+    // Seamless outer-edge alpha fade so map plane melts invisibly into #0a131a ocean
     float edgeFade =
       smoothstep(0.0, 0.055, vUv.x) * smoothstep(1.0, 0.945, vUv.x) *
       smoothstep(0.0, 0.055, vUv.y) * smoothstep(1.0, 0.945, vUv.y);
 
-    float camDist = length(cameraPosition - vWorldPos);
     float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * camDist * camDist);
     col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
 
