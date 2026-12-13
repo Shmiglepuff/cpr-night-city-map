@@ -1,314 +1,289 @@
 /**
- * Crisp Cyberpunk 2077-style holographic 3D Map Markers, District Holotext,
- * Raycast Picking, and Expanding 3D Radar Ping Shockwaves.
- *
- * Uses cached high-DPI (192x192) canvas-rendered neon icon medallions (medical
- * cross for Ripperdocs, star for Fixers, martini for Clubs, skull for Gangs,
- * tower for Megacorps, crosshair for Gigs, house for Safehouses, etc.) paired
- * with a subtle tapered vertical laser drop-line — zero low-poly crystals!
+ * Ultra-minimalist flat Cyberpunk 2077-style 3D Map Icons with Zoom-Based LOD:
+ * - ZERO hexagons, ZERO vertical poles/sticks, ZERO visual clutter.
+ * - Clean thin vector glyphs rendered in strict authentic CP2077 HUD tones
+ *   (Electric Cyan #56f0ff, Cyberpunk Gold #fcee0a, Tactical Coral #ff4d6a).
+ * - 3-tier Zoom LOD:
+ *     Tier 1 (always visible): Key landmarks, Fixers, selected/hovered & custom user pins
+ *     Tier 2 (mid zoom < 112): Ripperdocs, Megacorps, Clubs, Gangs, Transit
+ *     Tier 3 (close zoom < 68): All 65+ local spots (Apartments, Vendors, Parks, etc.)
  */
 
-import { getCategory } from "../data/categories.js";
 import { DISTRICT_LABELS } from "../data/locations.js";
 import { pixelToWorld } from "./coords.js";
 
+/** Primary iconic Night City hubs always visible even from orbital overview. */
+const TIER_1_PIN_IDS = new Set([
+  "nc-arasaka-tower",
+  "nc-afterlife",
+  "nc-viks-clinic",
+  "nc-lizzies-bar",
+  "nc-clouds",
+  "nc-el-coyote",
+  "nc-embers",
+  "nc-dogtown-stadium",
+  "nc-black-sapphire",
+  "nc-morro-spaceport",
+  "nc-sunset-motel",
+  "nc-konpeki-plaza",
+  "nc-gim",
+  "nc-arroyo-market",
+  "nc-regina-office",
+  "nc-wakako-parlor",
+  "nc-padre-church",
+  "nc-el-capitan",
+  "nc-dino-dinovic",
+  "nc-heavy-hearts",
+  "nc-dakota-garage",
+]);
+
 /**
- * Draw crisp geometric Cyberpunk 2077 category glyphs centered around (0, 0)
- * in a `[-28..+28]` coordinate box.
+ * Resolve strict cohesive Cyberpunk 2077 HUD tint for a pin category.
  *
- * @param {CanvasRenderingContext2D} ctx
  * @param {string} categoryId
- * @param {string} strokeColor
+ * @param {boolean} isGmOnly
+ * @returns {string}
  */
-function drawCategoryGlyph(ctx, categoryId, strokeColor) {
+export function resolveCp2077IconColor(categoryId, isGmOnly = false) {
+  if (isGmOnly) return "#c084fc";
+  if (categoryId === "fixer" || categoryId === "gig" || categoryId === "note") {
+    return "#f6c453";
+  }
+  if (categoryId === "gang" || categoryId === "corp") {
+    return "#ff4d63";
+  }
+  return "#4ce6ff";
+}
+
+/**
+ * Determine a pin's zoom visibility tier (`1` = always, `2` = mid zoom, `3` = close zoom).
+ * Custom user-created pins (non-`nc-*` ids) are always Tier 1 so GM/player pins never vanish.
+ *
+ * @param {object} pin
+ * @returns {1|2|3}
+ */
+export function getPinLodTier(pin) {
+  if (!pin?.id || !String(pin.id).startsWith("nc-")) return 1;
+  if (TIER_1_PIN_IDS.has(pin.id)) return 1;
+  if (["ripperdoc", "corp", "club", "gang", "transit"].includes(pin.category)) {
+    return 2;
+  }
+  return 3;
+}
+
+/**
+ * Draw razor-thin, flat minimalist Cyberpunk 2077 vector icon silhouettes
+ * centered at (0, 0) within `[-34..+34]` (NO hexagon frame, NO border box!).
+ */
+function drawFlatCp2077Glyph(ctx, categoryId, color) {
   ctx.save();
-  ctx.fillStyle = strokeColor;
-  ctx.strokeStyle = strokeColor;
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 4.6;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
   switch (categoryId) {
     case "ripperdoc": {
-      // Iconic bold cyber medical cross
-      ctx.fillRect(-7, -21, 14, 42);
-      ctx.fillRect(-21, -7, 42, 14);
+      // Clean thin cyber-medical cross
+      ctx.beginPath();
+      ctx.moveTo(0, -24);
+      ctx.lineTo(0, 24);
+      ctx.moveTo(-24, 0);
+      ctx.lineTo(24, 0);
+      ctx.lineWidth = 8.5;
+      ctx.stroke();
       break;
     }
     case "fixer": {
-      // Sharp 4-point fixer star + center diamond
+      // Crisp hollow/filled Cyberpunk fixer star-reticle
       ctx.beginPath();
       for (let i = 0; i < 8; i += 1) {
-        const angle = (i * Math.PI) / 4 - Math.PI / 2;
-        const r = i % 2 === 0 ? 22 : 8.5;
-        const x = Math.cos(angle) * r;
-        const y = Math.sin(angle) * r;
+        const a = (i * Math.PI) / 4 - Math.PI / 2;
+        const r = i % 2 === 0 ? 25 : 9;
+        const x = Math.cos(a) * r;
+        const y = Math.sin(a) * r;
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = "#070b14";
-      ctx.beginPath();
-      ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
-      ctx.fill();
       break;
     }
     case "gig": {
-      // Tactical targeting crosshair
-      ctx.lineWidth = 4.2;
+      // Minimalist tactical crosshair reticle
       ctx.beginPath();
-      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.arc(0, 0, 16, 0, Math.PI * 2);
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(0, -23);
-      ctx.lineTo(0, -10);
-      ctx.moveTo(0, 10);
-      ctx.lineTo(0, 23);
-      ctx.moveTo(-23, 0);
-      ctx.lineTo(-10, 0);
-      ctx.moveTo(10, 0);
-      ctx.lineTo(23, 0);
+      ctx.moveTo(0, -26);
+      ctx.lineTo(0, -11);
+      ctx.moveTo(0, 11);
+      ctx.lineTo(0, 26);
+      ctx.moveTo(-26, 0);
+      ctx.lineTo(-11, 0);
+      ctx.moveTo(11, 0);
+      ctx.lineTo(26, 0);
       ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0, 0, 4, 0, Math.PI * 2);
-      ctx.fill();
       break;
     }
     case "club": {
-      // Neon cocktail / martini glass
+      // Thin neon martini glass outline
       ctx.beginPath();
-      ctx.moveTo(-19, -18);
-      ctx.lineTo(19, -18);
-      ctx.lineTo(3.2, 1);
-      ctx.lineTo(3.2, 16);
-      ctx.lineTo(12, 16);
-      ctx.lineTo(12, 21);
-      ctx.lineTo(-12, 21);
-      ctx.lineTo(-12, 16);
-      ctx.lineTo(-3.2, 16);
-      ctx.lineTo(-3.2, 1);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = "#070b14";
-      ctx.beginPath();
-      ctx.arc(6.5, -12, 3, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-    case "corp": {
-      // Monolith corporate megatower
-      ctx.beginPath();
-      ctx.moveTo(-14, 21);
-      ctx.lineTo(-14, -14);
-      ctx.lineTo(0, -23);
-      ctx.lineTo(14, -14);
-      ctx.lineTo(14, 21);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = "#070b14";
-      for (const wy of [-11, -3, 5]) {
-        ctx.fillRect(-8, wy, 5.5, 4.5);
-        ctx.fillRect(2.5, wy, 5.5, 4.5);
-      }
-      ctx.fillRect(-4, 13, 8, 8);
-      break;
-    }
-    case "gang": {
-      // Cyberpunk skull emblem
-      ctx.beginPath();
-      ctx.arc(0, -4, 17, Math.PI * 0.85, Math.PI * 0.15, false);
-      ctx.lineTo(11, 13);
-      ctx.lineTo(11, 20);
-      ctx.lineTo(-11, 20);
-      ctx.lineTo(-11, 13);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = "#070b14";
-      ctx.beginPath();
-      ctx.arc(-6.5, -3, 4.3, 0, Math.PI * 2);
-      ctx.arc(6.5, -3, 4.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(-5.5, 12, 2.6, 8);
-      ctx.fillRect(-1.3, 12, 2.6, 8);
-      ctx.fillRect(2.9, 12, 2.6, 8);
-      break;
-    }
-    case "safehouse": {
-      // Fortified apartment / safehouse shield-home
-      ctx.beginPath();
-      ctx.moveTo(0, -21);
-      ctx.lineTo(21, -4);
-      ctx.lineTo(16, -4);
-      ctx.lineTo(16, 19);
-      ctx.lineTo(5, 19);
-      ctx.lineTo(5, 6);
-      ctx.lineTo(-5, 6);
-      ctx.lineTo(-5, 19);
-      ctx.lineTo(-16, 19);
-      ctx.lineTo(-16, -4);
-      ctx.lineTo(-21, -4);
-      ctx.closePath();
-      ctx.fill();
-      break;
-    }
-    case "vendor": {
-      // Isometric black-market supply cube
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(0, -21);
-      ctx.lineTo(19, -10);
-      ctx.lineTo(19, 11);
-      ctx.lineTo(0, 21);
-      ctx.lineTo(-19, 11);
-      ctx.lineTo(-19, -10);
+      ctx.moveTo(-21, -20);
+      ctx.lineTo(21, -20);
+      ctx.lineTo(0, 3);
       ctx.closePath();
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(-19, -10);
+      ctx.moveTo(0, 3);
+      ctx.lineTo(0, 22);
+      ctx.moveTo(-12, 22);
+      ctx.lineTo(12, 22);
+      ctx.stroke();
+      break;
+    }
+    case "corp": {
+      // Sleek sharp corporate monolith silhouette
+      ctx.beginPath();
+      ctx.moveTo(-14, 24);
+      ctx.lineTo(-14, -14);
+      ctx.lineTo(0, -26);
+      ctx.lineTo(14, -14);
+      ctx.lineTo(14, 24);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -24);
+      ctx.lineTo(0, 24);
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+      break;
+    }
+    case "gang": {
+      // Minimalist cyber skull glyph
+      ctx.beginPath();
+      ctx.arc(0, -4, 17, Math.PI * 0.82, Math.PI * 0.18, false);
+      ctx.lineTo(11, 13);
+      ctx.lineTo(11, 22);
+      ctx.lineTo(-11, 22);
+      ctx.lineTo(-11, 13);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(-6, -3, 3.3, 0, Math.PI * 2);
+      ctx.arc(6, -3, 3.3, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case "safehouse": {
+      // Thin crisp apartment / safehouse chevron-roof outline
+      ctx.beginPath();
+      ctx.moveTo(-22, -2);
+      ctx.lineTo(0, -22);
+      ctx.lineTo(22, -2);
+      ctx.moveTo(-15, -7);
+      ctx.lineTo(-15, 21);
+      ctx.lineTo(15, 21);
+      ctx.lineTo(15, -7);
+      ctx.stroke();
+      break;
+    }
+    case "vendor": {
+      // Thin isometric wireframe cube
+      ctx.beginPath();
+      ctx.moveTo(0, -23);
+      ctx.lineTo(20, -11);
+      ctx.lineTo(20, 12);
+      ctx.lineTo(0, 23);
+      ctx.lineTo(-20, 12);
+      ctx.lineTo(-20, -11);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-20, -11);
       ctx.lineTo(0, 0);
-      ctx.lineTo(19, -10);
+      ctx.lineTo(20, -11);
       ctx.moveTo(0, 0);
-      ctx.lineTo(0, 21);
+      ctx.lineTo(0, 23);
       ctx.stroke();
       break;
     }
     case "transit": {
-      // Orbital / NCART double-chevron arrow
+      // Crisp orbital / fast-travel double chevron
       ctx.beginPath();
-      ctx.moveTo(0, -21);
-      ctx.lineTo(18, 16);
-      ctx.lineTo(0, 7);
-      ctx.lineTo(-18, 16);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(-16, 4);
+      ctx.lineTo(0, -14);
+      ctx.lineTo(16, 4);
+      ctx.moveTo(-16, 18);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(16, 18);
+      ctx.stroke();
       break;
     }
     case "landmark": {
-      // Sharp diamond compass beacon
+      // Thin hollow diamond marker
       ctx.beginPath();
-      ctx.moveTo(0, -22);
-      ctx.lineTo(14, 0);
-      ctx.lineTo(0, 22);
-      ctx.lineTo(-14, 0);
+      ctx.moveTo(0, -23);
+      ctx.lineTo(16, 0);
+      ctx.lineTo(0, 23);
+      ctx.lineTo(-16, 0);
       ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = "#070b14";
+      ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(0, -9);
-      ctx.lineTo(5.5, 0);
-      ctx.lineTo(0, 9);
-      ctx.lineTo(-5.5, 0);
-      ctx.closePath();
+      ctx.arc(0, 0, 3.8, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
     default: {
-      // Minimalist tactical pin dot inside ring
-      ctx.lineWidth = 4.2;
+      // Clean tactical waypoint ring + center dot
       ctx.beginPath();
       ctx.arc(0, 0, 15, 0, Math.PI * 2);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(0, 0, 6, 0, Math.PI * 2);
+      ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
   }
+
   ctx.restore();
 }
 
 /**
- * Render a razor-sharp high-DPI (192x192) Cyberpunk 2077 holographic icon
- * medallion texture with dark-obsidian chamfered hex body, subtle outer neon
- * glow, crisp category glyph, and downward pointer notch.
- *
- * @param {object} THREE
- * @param {string} categoryId
- * @param {string} colorHex
- * @param {boolean} isSelected
- * @param {boolean} isGmOnly
- * @returns {object} THREE.CanvasTexture
+ * Create a cached 128x128 flat frameless Cyberpunk 2077 icon texture with a
+ * subtle dark backdrop blur so thin glyphs stay razor-sharp over the red city.
  */
-function createPinBadgeTexture(THREE, categoryId, colorHex, isSelected, isGmOnly) {
-  const size = 192;
+function createFlatIconTexture(THREE, categoryId, colorHex, isSelected) {
+  const size = 128;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext("2d");
 
   const cx = size / 2;
-  const cy = size / 2 - 6;
-  const r = isSelected ? 64 : 58;
+  const cy = size / 2;
 
-  // Soft outer cyberpunk glow halo
-  const grad = ctx.createRadialGradient(cx, cy, r * 0.45, cx, cy, r * 1.48);
-  grad.addColorStop(0, isSelected ? `${colorHex}88` : `${colorHex}44`);
-  grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
-
-  // Sleek chamfered hexagonal dark-obsidian badge
+  // Clean matte dark-slate circular backdrop with hairline ring so thin icons pop crisply
   ctx.save();
   ctx.beginPath();
-  for (let i = 0; i < 6; i += 1) {
-    const angle = (Math.PI / 3) * i - Math.PI / 2;
-    const x = cx + Math.cos(angle) * r;
-    const y = cy + Math.sin(angle) * r;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-
-  ctx.fillStyle = isSelected ? colorHex : "rgba(7, 11, 20, 0.94)";
+  ctx.arc(cx, cy, 42, 0, Math.PI * 2);
+  ctx.fillStyle = isSelected ? "rgba(12, 24, 34, 0.95)" : "rgba(8, 18, 26, 0.84)";
   ctx.fill();
-
-  ctx.lineWidth = isSelected ? 6.5 : 4.8;
+  ctx.lineWidth = isSelected ? 3.5 : 2.2;
   ctx.strokeStyle = isSelected ? "#ffffff" : colorHex;
-  if (isGmOnly) ctx.setLineDash([12, 7]);
+  ctx.globalAlpha = isSelected ? 0.96 : 0.62;
   ctx.stroke();
-  ctx.setLineDash([]);
-
-  // Subtle inner tech bevel ring
-  if (!isSelected) {
-    ctx.beginPath();
-    for (let i = 0; i < 6; i += 1) {
-      const angle = (Math.PI / 3) * i - Math.PI / 2;
-      const x = cx + Math.cos(angle) * (r - 10);
-      const y = cy + Math.sin(angle) * (r - 10);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = `${colorHex}55`;
-    ctx.stroke();
-  }
-
-  // Downward precision pointer tip beneath hex
-  ctx.beginPath();
-  ctx.moveTo(cx - 10, cy + r - 2);
-  ctx.lineTo(cx + 10, cy + r - 2);
-  ctx.lineTo(cx, cy + r + 15);
-  ctx.closePath();
-  ctx.fillStyle = isSelected ? "#ffffff" : colorHex;
-  ctx.fill();
-
-  // Crisp recognizable category glyph inside medallion
-  ctx.translate(cx, cy);
-  ctx.scale(1.18, 1.18);
-  drawCategoryGlyph(ctx, categoryId, isSelected ? "#060912" : colorHex);
   ctx.restore();
 
-  // Small violet GM-secret dot on top-right edge
-  if (isGmOnly) {
-    ctx.beginPath();
-    ctx.arc(cx + r * 0.68, cy - r * 0.56, 12, 0, Math.PI * 2);
-    ctx.fillStyle = "#b84dff";
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "#070b14";
-    ctx.stroke();
-  }
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(0.84, 0.84);
+  ctx.shadowColor = colorHex;
+  ctx.shadowBlur = isSelected ? 10 : 5;
+  drawFlatCp2077Glyph(ctx, categoryId, isSelected ? "#ffffff" : colorHex);
+  ctx.restore();
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -317,40 +292,28 @@ function createPinBadgeTexture(THREE, categoryId, colorHex, isSelected, isGmOnly
 }
 
 /**
- * Render a compact, ultra-clean floating glass label pill for hovered/selected/nearby pins.
+ * Create a razor-clean, minimal frameless floating text label (shown on hover,
+ * select, or tight street zoom — zero heavy black boxes!).
  */
-function createPinLabelTexture(THREE, title, colorHex, isSelected) {
+function createMinimalLabelTexture(THREE, title, colorHex, isSelected) {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
-  canvas.height = 88;
+  canvas.height = 72;
   const ctx = canvas.getContext("2d");
 
-  const text = String(title || "Marker").slice(0, 34);
-  ctx.font = '600 28px "Segoe UI", "Jost", sans-serif';
-  const measured = Math.min(460, Math.max(110, ctx.measureText(text).width + 44));
-  const x0 = (512 - measured) / 2;
-  const y0 = 14;
-  const h = 56;
-
-  ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.lineTo(x0 + measured - 10, y0);
-  ctx.lineTo(x0 + measured, y0 + 10);
-  ctx.lineTo(x0 + measured, y0 + h);
-  ctx.lineTo(x0 + 10, y0 + h);
-  ctx.lineTo(x0, y0 + h - 10);
-  ctx.closePath();
-
-  ctx.fillStyle = isSelected ? "rgba(12, 22, 36, 0.94)" : "rgba(6, 10, 18, 0.84)";
-  ctx.fill();
-  ctx.lineWidth = isSelected ? 3 : 2;
-  ctx.strokeStyle = isSelected ? colorHex : `${colorHex}bb`;
-  ctx.stroke();
-
-  ctx.fillStyle = "#f4f8ff";
-  ctx.textBaseline = "middle";
+  const text = String(title || "Marker").slice(0, 34).toUpperCase();
+  ctx.font = '600 24px "Tektur", "Segoe UI", sans-serif';
   ctx.textAlign = "center";
-  ctx.fillText(text, 256, y0 + h / 2 + 1, measured - 24);
+  ctx.textBaseline = "middle";
+
+  // Crisp dark-navy text halo instead of a heavy box
+  ctx.lineWidth = 7;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(8, 18, 26, 0.94)";
+  ctx.strokeText(text, 256, 36, 488);
+
+  ctx.fillStyle = isSelected ? "#ffffff" : "#eef6fc";
+  ctx.fillText(text, 256, 36, 488);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -359,7 +322,8 @@ function createPinLabelTexture(THREE, title, colorHex, isSelected) {
 }
 
 /**
- * Create floating holographic 3D district titles hovering cleanly above each Night City zone.
+ * Unified Cyberpunk 2077 holographic district typography (strict cohesive
+ * pale-cyan/red HUD lettering — zero rainbow circus labels!).
  */
 export function buildDistrictHoloLabels(THREE, lang = "en") {
   const group = new THREE.Group();
@@ -369,31 +333,31 @@ export function buildDistrictHoloLabels(THREE, lang = "en") {
   for (const d of DISTRICT_LABELS) {
     const canvas = document.createElement("canvas");
     canvas.width = 512;
-    canvas.height = 96;
+    canvas.height = 84;
     const ctx = canvas.getContext("2d");
-    const text = d[lang] ?? d.en;
+    const text = (d[lang] ?? d.en).toUpperCase();
 
-    ctx.font = '800 38px "Tektur", "Rubik", "Segoe UI", sans-serif';
+    ctx.font = '700 30px "Tektur", "Rubik", "Segoe UI", sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.lineWidth = 8;
-    ctx.strokeStyle = "rgba(4, 7, 13, 0.92)";
-    ctx.strokeText(text, 256, 48);
-    ctx.fillStyle = d.color;
-    ctx.fillText(text, 256, 48);
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = "rgba(8, 19, 27, 0.92)";
+    ctx.strokeText(text, 256, 42);
+    ctx.fillStyle = "rgba(232, 242, 250, 0.88)";
+    ctx.fillText(text, 256, 42);
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     const mat = new THREE.SpriteMaterial({
       map: tex,
       transparent: true,
-      opacity: 0.84,
+      opacity: 0.82,
       depthTest: false,
     });
     const sprite = new THREE.Sprite(mat);
     const pos = pixelToWorld(d.x + d.width / 2, d.y);
-    sprite.position.set(pos.x, 16.5, pos.z);
-    sprite.scale.set(21, 3.9, 1);
+    sprite.position.set(pos.x, 10.2, pos.z);
+    sprite.scale.set(17.5, 2.9, 1);
     sprite.renderOrder = 1;
     group.add(sprite);
     disposables.push(tex, mat);
@@ -408,7 +372,7 @@ export function buildDistrictHoloLabels(THREE, lang = "en") {
 }
 
 /**
- * Manages all interactive Cyberpunk 2077 holographic 3D icon pins & radar pings.
+ * Manages ultra-minimalist flat Cyberpunk 2077 icons with 3-tier Zoom LOD and 3D pings.
  */
 export class Pins3DLayer {
   constructor(THREE) {
@@ -423,136 +387,98 @@ export class Pins3DLayer {
     this._hitMeshes = [];
     this._pings = [];
     this._disposables = [];
-    this._badgeCache = new Map();
+    this._iconCache = new Map();
     this._hoveredId = null;
-
-    this._ringGeom = new THREE.RingGeometry(0.65, 0.95, 24);
-    this._dotGeom = new THREE.CircleGeometry(0.32, 16);
-    this._stemGeom = new THREE.CylinderGeometry(0.032, 0.055, 1, 6);
+    this._bypassLod = false;
   }
 
-  #getBadgeTexture(categoryId, colorHex, isSelected, isGmOnly) {
-    const key = `${categoryId}|${colorHex}|${isSelected ? 1 : 0}|${isGmOnly ? 1 : 0}`;
-    if (this._badgeCache.has(key)) return this._badgeCache.get(key);
-    const tex = createPinBadgeTexture(
-      this.THREE,
-      categoryId,
-      colorHex,
-      isSelected,
-      isGmOnly,
-    );
-    this._badgeCache.set(key, tex);
+  #getIconTexture(categoryId, colorHex, isSelected) {
+    const key = `${categoryId}|${colorHex}|${isSelected ? 1 : 0}`;
+    if (this._iconCache.has(key)) return this._iconCache.get(key);
+    const tex = createFlatIconTexture(this.THREE, categoryId, colorHex, isSelected);
+    this._iconCache.set(key, tex);
     return tex;
   }
 
   /**
-   * Rebuild all 3D icon markers from the filtered visible pin list.
+   * When the user explicitly filters by a category or search term, show ALL
+   * matching pins regardless of zoom tier!
    *
-   * @param {Array<object>} pins
-   * @param {string|null} selectedPinId
+   * @param {boolean} bypass
+   */
+  setBypassLod(bypass) {
+    this._bypassLod = Boolean(bypass);
+  }
+
+  /**
+   * Rebuild flat icon sprites from the current visible pin array (ZERO sticks, ZERO hex frames!).
    */
   setPins(pins, selectedPinId = null) {
     this.#clearPins();
 
     const { THREE } = this;
     for (const pin of pins) {
-      const cat = getCategory(pin.category);
-      const colorHex = pin.color || cat.color;
-      const colorInt = new THREE.Color(colorHex).getHex();
+      const colorHex = resolveCp2077IconColor(pin.category, Boolean(pin.gmOnly));
       const isSelected = pin.id === selectedPinId;
+      const tier = getPinLodTier(pin);
       const world = pixelToWorld(pin.x, pin.y);
 
-      // Compact refined elevation: clear above roofs without awkward tall toothpicks
-      const distCore = Math.hypot(world.x + 1.1, world.z - 2.3);
-      const isCore = distCore < 20;
-      const major = ["corp", "fixer", "gig", "transit"].includes(pin.category);
-      const stemHeight = (isCore ? 11.5 : 5.2) + (major ? 1.8 : 0);
+      // Float cleanly just above district rooftop level — zero tall poles!
+      const isCore = Math.hypot(world.x + 1.1, world.z - 2.3) < 20;
+      const floatY = isCore ? 9.5 : 3.8;
 
       const root = new THREE.Group();
-      root.position.set(world.x, 0, world.z);
+      root.position.set(world.x, floatY, world.z);
 
-      // Delicate translucent laser drop-line
-      const stemMat = new THREE.MeshBasicMaterial({
-        color: colorInt,
+      const iconTex = this.#getIconTexture(pin.category, colorHex, isSelected);
+      const iconMat = new THREE.SpriteMaterial({
+        map: iconTex,
         transparent: true,
-        opacity: isSelected ? 0.85 : 0.34,
-      });
-      const stem = new THREE.Mesh(this._stemGeom, stemMat);
-      stem.scale.set(1, stemHeight, 1);
-      stem.position.y = stemHeight / 2;
-      root.add(stem);
-
-      // Small crisp ground target dot & halo ring
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: colorInt,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: isSelected ? 0.85 : 0.38,
-      });
-      const ring = new THREE.Mesh(this._ringGeom, ringMat);
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.18;
-      root.add(ring);
-
-      const dot = new THREE.Mesh(this._dotGeom, stemMat);
-      dot.rotation.x = -Math.PI / 2;
-      dot.position.y = 0.2;
-      root.add(dot);
-
-      // Crisp Cyberpunk 2077 holographic icon medallion sprite (raycast click target!)
-      const badgeTex = this.#getBadgeTexture(
-        cat.id,
-        colorHex,
-        isSelected,
-        Boolean(pin.gmOnly),
-      );
-      const badgeMat = new THREE.SpriteMaterial({
-        map: badgeTex,
-        transparent: true,
+        opacity: 1,
         depthTest: false,
       });
-      const badgeSprite = new THREE.Sprite(badgeMat);
-      badgeSprite.position.y = stemHeight + 1.4;
-      badgeSprite.renderOrder = isSelected ? 30 : major ? 15 : 10;
-      badgeSprite.userData.pinId = pin.id;
-      root.add(badgeSprite);
+      const iconSprite = new THREE.Sprite(iconMat);
+      iconSprite.renderOrder = isSelected ? 40 : tier === 1 ? 20 : 12;
+      iconSprite.userData.pinId = pin.id;
+      root.add(iconSprite);
 
-      // Compact floating label plate (visible on hover, select, or close zoom)
-      const labelTex = createPinLabelTexture(THREE, pin.name, colorHex, isSelected);
+      const labelTex = createMinimalLabelTexture(THREE, pin.name, colorHex, isSelected);
       const labelMat = new THREE.SpriteMaterial({
         map: labelTex,
         transparent: true,
+        opacity: 0.95,
         depthTest: false,
       });
       const labelSprite = new THREE.Sprite(labelMat);
       labelSprite.visible = isSelected;
-      labelSprite.renderOrder = isSelected ? 35 : 22;
+      labelSprite.renderOrder = isSelected ? 45 : 26;
       labelSprite.userData.pinId = pin.id;
       root.add(labelSprite);
 
       this.group.add(root);
-      this._hitMeshes.push(badgeSprite, labelSprite);
-      this._disposables.push(stemMat, ringMat, badgeMat, labelTex, labelMat);
+      this._hitMeshes.push(iconSprite, labelSprite);
+      this._disposables.push(iconMat, labelTex, labelMat);
       this._pinEntries.push({
         id: pin.id,
         root,
-        badgeSprite,
+        iconSprite,
+        iconMat,
         labelSprite,
-        stemHeight,
+        tier,
         isSelected,
-        major,
-        phase: Math.abs(world.x * 0.23 + world.z * 0.17),
       });
     }
   }
 
   /**
-   * Raycast against visible 3D icon medallions & visible labels.
+   * Raycast strictly against currently visible icons/labels (respecting Zoom LOD!).
    */
   pickPin(raycaster) {
-    const activeTargets = this._hitMeshes.filter((obj) => obj.visible);
-    if (activeTargets.length === 0) return null;
-    const hits = raycaster.intersectObjects(activeTargets, false);
+    const visibleTargets = this._hitMeshes.filter(
+      (obj) => obj.visible && obj.parent?.visible && (obj.material?.opacity ?? 1) > 0.15,
+    );
+    if (visibleTargets.length === 0) return null;
+    const hits = raycaster.intersectObjects(visibleTargets, false);
     if (hits.length === 0) return null;
     return hits[0].object?.userData?.pinId ?? null;
   }
@@ -567,69 +493,70 @@ export class Pins3DLayer {
   spawnPing(ping) {
     const { THREE } = this;
     const world = pixelToWorld(ping.x, ping.y);
-    const colorInt = new THREE.Color(ping.color || "#00f0ff").getHex();
+    const colorInt = new THREE.Color(ping.color || "#56f0ff").getHex();
 
     const mat = new THREE.MeshBasicMaterial({
       color: colorInt,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.95,
+      opacity: 0.92,
     });
-    const geom = new THREE.RingGeometry(0.8, 1.5, 36);
+    const geom = new THREE.RingGeometry(0.8, 1.4, 40);
     const mesh = new THREE.Mesh(geom, mat);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(world.x, 0.35, world.z);
 
-    const colGeom = new THREE.CylinderGeometry(0.18, 0.18, 36, 10, 1, true);
-    const colMat = new THREE.MeshBasicMaterial({
-      color: colorInt,
-      transparent: true,
-      opacity: 0.55,
-      side: THREE.DoubleSide,
-    });
-    const column = new THREE.Mesh(colGeom, colMat);
-    column.position.set(world.x, 18, world.z);
-
-    this.pingGroup.add(mesh, column);
-    this._pings.push({
-      mesh,
-      column,
-      geom,
-      mat,
-      colGeom,
-      colMat,
-      age: 0,
-      maxAge: 2.5,
-    });
+    this.pingGroup.add(mesh);
+    this._pings.push({ mesh, geom, mat, age: 0, maxAge: 2.2 });
   }
 
   /**
-   * Keep icon medallions razor-sharp and proportionally sized from orbital
-   * overview down to street-level 3D close-ups!
+   * Smooth 3-tier Zoom LOD:
+   * - Far overview (`camDist > 112`): ONLY Tier 1 key landmarks & user pins!
+   * - Mid zoom (`camDist 68..112`): Tier 2 fades smoothly in!
+   * - Close street zoom (`camDist < 68`): ALL 65+ Tier 3 pins appear smoothly!
    */
-  update(elapsed, dt, camera) {
+  update(_elapsed, dt, camera, camDistance = null) {
+    const zoomDist = camDistance ?? camera.position.length();
+
     for (const entry of this._pinEntries) {
       const hovered = entry.id === this._hoveredId;
-      const dist = camera.position.distanceTo(entry.root.position);
+      const forceShow = entry.isSelected || hovered || this._bypassLod;
 
-      // Distance-proportional icon sizing (always crisp & legible, never giant blobs)
-      const baseScale = Math.max(2.1, Math.min(6.4, dist * 0.044));
-      const mult = entry.isSelected ? 1.32 : hovered ? 1.2 : entry.major ? 1.08 : 0.94;
+      // Smooth LOD alpha based on camera zoom distance
+      let lodAlpha = 1;
+      if (!forceShow) {
+        if (entry.tier === 2) {
+          lodAlpha = Math.max(0, Math.min(1, (116 - zoomDist) / 22));
+        } else if (entry.tier === 3) {
+          lodAlpha = Math.max(0, Math.min(1, (72 - zoomDist) / 18));
+        }
+      }
+
+      const visible = lodAlpha > 0.04;
+      entry.root.visible = visible;
+      if (!visible) continue;
+
+      entry.iconMat.opacity = lodAlpha;
+
+      const dist = camera.position.distanceTo(entry.root.position);
+      // Constant screen-space sizing: crisp & delicate at every zoom (zero foreground blow-up!)
+      const baseScale = Math.max(0.45, Math.min(4.0, dist * 0.028));
+      const mult = entry.isSelected ? 1.36 : hovered ? 1.22 : entry.tier === 1 ? 1.06 : 0.88;
       const iconScale = baseScale * mult;
 
-      const bob = Math.sin(elapsed * 2.0 + entry.phase) * 0.18;
-      entry.badgeSprite.scale.set(iconScale, iconScale, 1);
-      entry.badgeSprite.position.y = entry.stemHeight + iconScale * 0.42 + bob;
-      entry.badgeSprite.renderOrder = entry.isSelected ? 40 : hovered ? 36 : entry.major ? 16 : 12;
+      entry.iconSprite.scale.set(iconScale, iconScale, 1);
+      entry.iconSprite.renderOrder = entry.isSelected ? 42 : hovered ? 38 : entry.tier === 1 ? 20 : 12;
 
-      // Show crisp label only on selected, hovered, or tight street-level zoom
-      const showLabel = entry.isSelected || hovered || dist < 44;
+      // Show clean minimal label ONLY for selected, hovered, or tight street close-up (`dist < 38`)
+      const showLabel = entry.isSelected || hovered || (dist < 38 && lodAlpha > 0.7);
       entry.labelSprite.visible = showLabel;
       if (showLabel) {
-        const labelW = Math.max(4.6, Math.min(13.5, dist * 0.105)) * (hovered || entry.isSelected ? 1.12 : 1.0);
-        entry.labelSprite.scale.set(labelW, labelW * (88 / 512), 1);
-        entry.labelSprite.position.y =
-          entry.badgeSprite.position.y + iconScale * 0.62 + 0.35;
+        const labelW =
+          Math.max(1.2, Math.min(10.0, dist * 0.105)) *
+          (entry.isSelected || hovered ? 1.12 : 0.95);
+        entry.labelSprite.scale.set(labelW, labelW * (72 / 512), 1);
+        entry.labelSprite.position.y = iconScale * 0.66 + dist * 0.008;
       }
     }
 
@@ -638,18 +565,14 @@ export class Pins3DLayer {
       p.age += dt;
       const t = p.age / p.maxAge;
       if (t >= 1) {
-        this.pingGroup.remove(p.mesh, p.column);
+        this.pingGroup.remove(p.mesh);
         p.geom.dispose();
         p.mat.dispose();
-        p.colGeom.dispose();
-        p.colMat.dispose();
         this._pings.splice(i, 1);
         continue;
       }
       p.mesh.scale.setScalar(1 + t * 14);
       p.mat.opacity = (1 - t) * 0.9;
-      p.colMat.opacity = (1 - t) * 0.5;
-      p.column.scale.set(1 + t * 2, 1, 1 + t * 2);
     }
   }
 
@@ -663,17 +586,12 @@ export class Pins3DLayer {
 
   dispose() {
     this.#clearPins();
-    for (const tex of this._badgeCache.values()) tex.dispose?.();
-    this._badgeCache.clear();
-    this._ringGeom.dispose();
-    this._dotGeom.dispose();
-    this._stemGeom.dispose();
+    for (const tex of this._iconCache.values()) tex.dispose?.();
+    this._iconCache.clear();
     for (const p of this._pings) {
-      this.pingGroup.remove(p.mesh, p.column);
+      this.pingGroup.remove(p.mesh);
       p.geom.dispose();
       p.mat.dispose();
-      p.colGeom.dispose();
-      p.colMat.dispose();
     }
     this._pings = [];
   }

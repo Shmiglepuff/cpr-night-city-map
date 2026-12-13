@@ -27,6 +27,7 @@ import {
   removePinFromList,
   upsertPinInList,
 } from "../scripts/state/pin-store.js";
+import { getPinLodTier, resolveCp2077IconColor } from "../scripts/engine/pins-3d.js";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 
@@ -141,5 +142,20 @@ describe("Starter Locations & 3D Pin Store", () => {
     assert.equal(list[0].name, "Updated Drop");
     list = removePinFromList(list, pin.id);
     assert.equal(list.length, 0);
+  });
+
+  it("assigns 3-tier Zoom LOD properly so overview stays clean and user pins always stay visible", () => {
+    assert.equal(getPinLodTier({ id: "nc-arasaka-tower", category: "corp" }), 1);
+    assert.equal(getPinLodTier({ id: "nc-afterlife", category: "fixer" }), 1);
+    assert.equal(getPinLodTier({ id: "pin-custom-user-123", category: "vendor" }), 1);
+    assert.equal(getPinLodTier({ id: "nc-militech-hq", category: "corp" }), 2);
+    assert.equal(getPinLodTier({ id: "nc-fingers-clinic", category: "ripperdoc" }), 2);
+    assert.equal(getPinLodTier({ id: "nc-v-glen-apt", category: "safehouse" }), 3);
+    assert.equal(getPinLodTier({ id: "nc-kabuki-market", category: "vendor" }), 3);
+
+    assert.equal(resolveCp2077IconColor("fixer", false), "#f6c453");
+    assert.equal(resolveCp2077IconColor("corp", false), "#ff4d63");
+    assert.equal(resolveCp2077IconColor("ripperdoc", false), "#4ce6ff");
+    assert.equal(resolveCp2077IconColor("ripperdoc", true), "#c084fc");
   });
 });

@@ -19,6 +19,7 @@ import { buildNightCityLandmarks } from "./city-landmarks.js";
 import {
   buildInstancedSkyline,
   buildNightCityTraffic,
+  createHoloGroundMaterial,
 } from "./city-buildings.js";
 import { buildDistrictHoloLabels, Pins3DLayer } from "./pins-3d.js";
 
@@ -61,8 +62,8 @@ export class NightCity3DEngine {
     const height = Math.max(240, this.container.clientHeight || window.innerHeight);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x04070e);
-    this.scene.fog = new THREE.FogExp2(0x04070e, 0.0024);
+    this.scene.background = new THREE.Color(0x08131b);
+    this.scene.fog = new THREE.FogExp2(0x08131b, 0.00145);
 
     this.camera = new THREE.PerspectiveCamera(46, width / height, 0.5, 900);
 
@@ -73,33 +74,13 @@ export class NightCity3DEngine {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(width, height);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.18;
+    this.renderer.toneMappingExposure = 1.08;
     this.renderer.domElement.className = "ncm3d-canvas";
     this.container.appendChild(this.renderer.domElement);
 
-    // Rich cyberpunk nocturnal city illumination
-    const hemi = new THREE.HemisphereLight(0x55a8ff, 0x1a0816, 1.15);
+    // Balanced cool-sky / warm-ground lighting for crisp solid architectural volumes
+    const hemi = new THREE.HemisphereLight(0xaad8f5, 0x1a1e24, 0.9);
     this.scene.add(hemi);
-
-    const keyLight = new THREE.DirectionalLight(0xc8e4ff, 1.35);
-    keyLight.position.set(85, 130, 65);
-    this.scene.add(keyLight);
-
-    const rimCrimson = new THREE.DirectionalLight(0xff1e56, 0.55);
-    rimCrimson.position.set(-45, 75, -35);
-    this.scene.add(rimCrimson);
-
-    // Subtle glowing Corpo Plaza urban core light
-    const coreLight = new THREE.PointLight(0x00f0ff, 2.2, 85, 1.4);
-    coreLight.position.set(-1.1, 24, 2.3);
-    this.scene.add(coreLight);
-
-    // Subtle holographic horizon grid under the map
-    const grid = new THREE.GridHelper(360, 48, 0x00f0ff, 0x0b2033);
-    grid.position.y = -0.22;
-    grid.material.transparent = true;
-    grid.material.opacity = 0.22;
-    this.scene.add(grid);
 
     // Bespoke 3D Hero Landmarks
     this._landmarks = buildNightCityLandmarks(THREE);
@@ -149,12 +130,9 @@ export class NightCity3DEngine {
         texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 
         const groundGeom = new THREE.PlaneGeometry(WORLD_WIDTH, WORLD_HEIGHT);
-        const groundMat = new THREE.MeshStandardMaterial({
-          map: texture,
-          roughness: 0.78,
-          metalness: 0.22,
-        });
-        this._groundMesh = new THREE.Mesh(groundGeom, groundMat);
+        this._groundHolo = createHoloGroundMaterial(THREE, texture);
+        this._groundTexture = texture;
+        this._groundMesh = new THREE.Mesh(groundGeom, this._groundHolo.material);
         this._groundMesh.rotation.x = -Math.PI / 2;
         this._groundMesh.position.y = 0;
         this.scene.add(this._groundMesh);
@@ -190,7 +168,8 @@ export class NightCity3DEngine {
    * @param {Array<object>} pins
    * @param {string|null} [selectedPinId]
    */
-  setPins(pins, selectedPinId = null) {
+  setPins(pins, selectedPinId = null, bypassLod = false) {
+    this.pinsLayer.setBypassLod(bypassLod);
     this.pinsLayer.setPins(pins, selectedPinId);
   }
 
@@ -301,9 +280,16 @@ export class NightCity3DEngine {
       }
     }
 
+    this._groundHolo?.update(this._elapsed);
+    this._landmarks?.update(this._elapsed);
     this._skyline?.update(this._elapsed);
     this._traffic.update(this._elapsed);
-    this.pinsLayer.update(this._elapsed, dt, this.camera);
+    this.pinsLayer.update(
+      this._elapsed,
+      dt,
+      this.camera,
+      this.cameraRig.currentDistance,
+    );
 
     // Smoothly fade district holotext out as camera dives into 3D street skyline
     if (this._districtLabels?.group) {
@@ -326,12 +312,13 @@ export class NightCity3DEngine {
     if (this._rafId !== null) window.cancelAnimationFrame(this._rafId);
     this._resizeObserver?.disconnect();
     this.cameraRig?.destroy();
+    this._landmarks?.dispose();
     this._skyline?.dispose();
     this._traffic?.dispose();
     this._districtLabels?.dispose();
     this.pinsLayer?.dispose();
     this._groundMesh?.geometry?.dispose();
-    this._groundMesh?.material?.map?.dispose();
+    this._groundTexture?.dispose();
     this._groundMesh?.material?.dispose();
     this.renderer?.dispose();
     this.renderer?.domElement?.remove();

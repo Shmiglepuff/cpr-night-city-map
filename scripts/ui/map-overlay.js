@@ -251,7 +251,9 @@ class NightCity3DOverlay {
     ) {
       this.selectedPinId = null;
     }
-    this.engine.setPins(filtered, this.selectedPinId);
+    const hasActiveFilter =
+      this.activeCategory !== "all" || Boolean(this.searchQuery.trim());
+    this.engine.setPins(filtered, this.selectedPinId, hasActiveFilter);
     this.#renderSelectedCard();
     this.#renderSearchPopover();
     const badge = this.rootEl?.querySelector("[data-ncm-pin-count]");

@@ -29,13 +29,13 @@ export function createSeededRng(seed) {
 }
 
 /**
- * Sample `assets/night-city-map.jpg` pixels to place refined 3D building
- * footprints right over genuine city blocks while preserving every glowing
- * expressway, bridge, water canal, and Morro Rock runway.
+ * Sample `assets/night-city-map.jpg` pixels to extrude clean architectural
+ * city blocks strictly over genuine painted urban footprints while preserving
+ * every glowing golden/coral highway, bridge, canal, and Morro Rock runway.
  *
  * @param {HTMLImageElement} image
  * @param {Array<{ x: number, z: number, radius: number }>} exclusionZones
- * @returns {Array<{ x: number, z: number, w: number, d: number, h: number, rotY: number, tint: number }>}
+ * @returns {Array<{ x: number, z: number, w: number, d: number, h: number, rotY: number }>}
  */
 export function sampleCityBuildingsFromArtwork(image, exclusionZones = []) {
   const sampleW = 280;
@@ -51,16 +51,16 @@ export function sampleCityBuildingsFromArtwork(image, exclusionZones = []) {
   const buildings = [];
   const step = 2;
 
-  // Realistic Cyberpunk 2077 skyline heights per district so roads & Arasaka stand out dramatically
+  // Well-proportioned architectural heights so avenues & landmarks read dramatically
   const heightProfile = {
-    "city-center": { minH: 3.4, maxH: 13.5, density: 0.82, tint: 0x00e5ff },
-    westbrook: { minH: 1.6, maxH: 6.4, density: 0.72, tint: 0x00e5ff },
-    watson: { minH: 1.5, maxH: 5.8, density: 0.74, tint: 0xff2248 },
-    heywood: { minH: 1.3, maxH: 5.0, density: 0.68, tint: 0xff3b52 },
-    "santo-domingo": { minH: 0.8, maxH: 3.0, density: 0.56, tint: 0x38bdf8 },
-    dogtown: { minH: 1.0, maxH: 4.2, density: 0.52, tint: 0xff1e42 },
-    pacifica: { minH: 0.9, maxH: 3.6, density: 0.5, tint: 0x00e5ff },
-    badlands: { minH: 0.5, maxH: 1.4, density: 0.25, tint: 0xf59e0b },
+    "city-center": { minH: 2.8, maxH: 11.2, density: 0.78 },
+    westbrook: { minH: 1.4, maxH: 5.2, density: 0.68 },
+    watson: { minH: 1.4, maxH: 4.8, density: 0.7 },
+    heywood: { minH: 1.2, maxH: 4.2, density: 0.64 },
+    "santo-domingo": { minH: 0.75, maxH: 2.6, density: 0.54 },
+    dogtown: { minH: 0.9, maxH: 3.6, density: 0.5 },
+    pacifica: { minH: 0.85, maxH: 3.1, density: 0.48 },
+    badlands: { minH: 0.45, maxH: 1.2, density: 0.22 },
   };
 
   for (let sy = 4; sy < sampleH - 4; sy += step) {
@@ -73,38 +73,33 @@ export function sampleCityBuildingsFromArtwork(image, exclusionZones = []) {
       const brightness = (r + g + b) / 3;
       const warmth = r - b;
 
-      // Skip deep water & void
-      if (brightness < 28) continue;
-      // Skip golden/amber/crimson highways, bridges, and arterial roads cleanly!
-      if (warmth > 22 && brightness > 52) continue;
-      if (r > 120 && g < 95) continue;
+      // Skip deep midnight ocean & dark topography
+      if (brightness < 30) continue;
+      // Keep every golden-amber & coral-red highway crisp and unobstructed!
+      if (warmth > 18 && brightness > 48) continue;
+      if (r > 115 && g < 95) continue;
 
       const px = (sx / sampleW) * MAP_PIXEL_WIDTH;
       const py = (sy / sampleH) * MAP_PIXEL_HEIGHT;
       const district = detectDistrict(px, py);
 
-      // Keep ocean bay and Morro Rock spaceport island pristine (handled by hero landmarks!)
+      // Keep bay waters and Morro Rock orbital island pristine
       if (district === "bay" || district === "morro-rock") continue;
-
-      // Keep bay coastline & bridge water corridor strictly free of stray boxes
       if (px < 1095 && py > 460 && py < 1060) continue;
 
-      // Badlands only extrudes actual illuminated compounds/solar fields
-      if (district === "badlands" && brightness < 50) continue;
+      // Badlands only extrudes actual illuminated desert compounds
+      if (district === "badlands" && brightness < 52) continue;
 
-      // Require cool blue-steel urban architectural pixels
-      const isUrbanBlock = b >= r - 10 && brightness >= 34;
+      // Require steel-blue painted urban building footprints
+      const isUrbanBlock = b >= r - 8 && brightness >= 38;
       if (!isUrbanBlock && district !== "city-center") continue;
 
-      const hp = heightProfile[district] ?? {
-        ...getDistrictSkylineProfile(district),
-        tint: 0x00e5ff,
-      };
+      const hp = heightProfile[district] ?? getDistrictSkylineProfile(district);
       if (rng() > hp.density) continue;
 
       const world = pixelToWorld(px, py);
-      const wx = world.x + (rng() - 0.5) * 1.05;
-      const wz = world.z + (rng() - 0.5) * 1.05;
+      const wx = world.x + (rng() - 0.5) * 0.95;
+      const wz = world.z + (rng() - 0.5) * 0.95;
 
       let blocked = false;
       for (const zone of exclusionZones) {
@@ -117,22 +112,20 @@ export function sampleCityBuildingsFromArtwork(image, exclusionZones = []) {
       }
       if (blocked) continue;
 
-      // Smooth downtown peak around Corpo Plaza so Arasaka Tower dominates the skyline
+      // Graceful skyline taper outward from Corpo Plaza
       const distCore = Math.hypot(wx + 1.1, wz - 2.3);
       const coreBoost =
         district === "city-center"
-          ? Math.max(0.55, 1.25 - distCore * 0.025)
+          ? Math.max(0.58, 1.22 - distCore * 0.024)
           : 1.0;
 
       const h =
-        (hp.minH + Math.pow(rng(), 1.85) * (hp.maxH - hp.minH)) * coreBoost;
+        (hp.minH + Math.pow(rng(), 1.8) * (hp.maxH - hp.minH)) * coreBoost;
 
-      const w = 0.72 + rng() * (district === "santo-domingo" ? 1.65 : 1.15);
-      const d = 0.72 + rng() * (district === "santo-domingo" ? 1.65 : 1.15);
-
-      // Subtle holographic crimson/cyan variation like Cyberpunk 2077's real map
-      const tint =
-        rng() < 0.24 ? 0xff1e42 : rng() < 0.78 ? hp.tint : 0x38bdf8;
+      // Solid urban architectural footprints (never thin spikes!)
+      const baseFoot = district === "santo-domingo" ? 1.05 : 0.88;
+      const w = baseFoot + rng() * (district === "santo-domingo" ? 1.35 : 0.95);
+      const d = baseFoot + rng() * (district === "santo-domingo" ? 1.35 : 0.95);
 
       buildings.push({
         x: wx,
@@ -141,7 +134,6 @@ export function sampleCityBuildingsFromArtwork(image, exclusionZones = []) {
         d,
         h,
         rotY: Math.floor(rng() * 4) * (Math.PI / 2),
-        tint,
       });
     }
   }
