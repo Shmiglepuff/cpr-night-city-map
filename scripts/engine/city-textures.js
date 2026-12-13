@@ -71,8 +71,9 @@ export function sampleCityBuildingsFromArtwork(image, exclusionZones = []) {
       const warmth = r - b;
       const chroma = Math.max(r, g, b) - Math.min(r, g, b);
 
-      // Skip deep water, canals & shadowed desert ground
+      // Skip deep water, teal city canals & shadowed desert ground
       if (brightness < 34) continue;
+      if (b > r + 9 && g > r + 4 && brightness < 64) continue;
       // Skip bright golden-amber streetlights/highways and warm desert cliffs cleanly!
       if (warmth > 22 && brightness > 56) continue;
       if (r > 135 && g > 105 && b < 88) continue;
@@ -129,6 +130,7 @@ export function sampleCityBuildingsFromArtwork(image, exclusionZones = []) {
         w,
         d,
         h,
+        district,
         rotY: Math.floor(rng() * 4) * (Math.PI / 2),
       });
     }
