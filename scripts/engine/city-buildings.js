@@ -251,55 +251,49 @@ function boxPart(THREE, w, h, d, ox = 0, oy = 0, oz = 0) {
 }
 
 function createSkyscraperArchetypes(THREE) {
-  // 0: Terraced 3-tier corporate skyscraper resting on a grounded urban plaza curb
+  // 0: Terraced 3-tier corporate skyscraper (clean footprint staying strictly off roads)
   const steppedTower = mergePartGeometries(THREE, [
-    boxPart(THREE, 1.18, 0.04, 1.18, 0, -0.02, 0),
-    boxPart(THREE, 1.0, 0.25, 1.0, 0, 0.02, 0),
-    boxPart(THREE, 0.76, 0.45, 0.8, -0.04, 0.27, 0),
-    boxPart(THREE, 0.5, 0.23, 0.56, 0.06, 0.72, -0.04),
+    boxPart(THREE, 1.0, 0.25, 1.0, 0, 0, 0),
+    boxPart(THREE, 0.76, 0.46, 0.8, -0.04, 0.25, 0),
+    boxPart(THREE, 0.5, 0.24, 0.56, 0.06, 0.71, -0.04),
     boxPart(THREE, 0.14, 0.05, 0.18, 0.06, 0.95, -0.04),
   ]);
 
-  // 1: Chamfered Slanted Megacorp Monolith (wide plaza plinth + beveled roof cap + fin)
+  // 1: Chamfered Slanted Megacorp Monolith
   const slantedTop = new THREE.CylinderGeometry(0.32, 0.54, 0.24, 4);
   slantedTop.rotateY(Math.PI / 4);
   slantedTop.translate(0, 0.76 + 0.12, 0);
   const slantedMonolith = mergePartGeometries(THREE, [
-    boxPart(THREE, 1.14, 0.04, 1.14, 0, -0.02, 0),
-    boxPart(THREE, 0.94, 0.22, 0.94, 0, 0.02, 0),
-    boxPart(THREE, 0.78, 0.52, 0.78, 0, 0.24, 0),
+    boxPart(THREE, 0.94, 0.22, 0.94, 0, 0, 0),
+    boxPart(THREE, 0.78, 0.54, 0.78, 0, 0.22, 0),
     slantedTop,
-    boxPart(THREE, 0.22, 0.68, 0.34, 0.38, 0.02, 0),
+    boxPart(THREE, 0.22, 0.68, 0.34, 0.38, 0.0, 0),
   ]);
 
-  // 2: Brutalist Terraced Urban Block (layered Night City city-block with sidewalk skirt)
+  // 2: Brutalist Terraced Urban Block
   const terracedBlock = mergePartGeometries(THREE, [
-    boxPart(THREE, 1.24, 0.05, 1.18, 0, -0.02, 0),
-    boxPart(THREE, 1.08, 0.35, 1.02, 0, 0.03, 0),
-    boxPart(THREE, 0.88, 0.31, 0.84, 0, 0.38, 0.04),
-    boxPart(THREE, 0.64, 0.23, 0.62, 0, 0.69, 0.06),
-    boxPart(THREE, 0.36, 0.08, 0.36, -0.08, 0.92, 0.06),
+    boxPart(THREE, 1.06, 0.36, 1.0, 0, 0, 0),
+    boxPart(THREE, 0.86, 0.32, 0.82, 0, 0.36, 0.04),
+    boxPart(THREE, 0.62, 0.24, 0.6, 0, 0.68, 0.06),
+    boxPart(THREE, 0.34, 0.08, 0.34, -0.08, 0.92, 0.06),
   ]);
 
-  // 3: Twin-Slab High-Rise with Elevated Skybridge & Podium Plaza
+  // 3: Twin-Slab High-Rise with Elevated Skybridge
   const twinSkybridge = mergePartGeometries(THREE, [
-    boxPart(THREE, 1.2, 0.04, 1.04, 0, -0.02, 0),
-    boxPart(THREE, 1.04, 0.19, 0.88, 0, 0.02, 0),
-    boxPart(THREE, 0.4, 0.79, 0.74, -0.27, 0.21, 0),
-    boxPart(THREE, 0.4, 0.67, 0.74, 0.27, 0.21, 0),
+    boxPart(THREE, 1.02, 0.2, 0.86, 0, 0, 0),
+    boxPart(THREE, 0.4, 0.8, 0.74, -0.27, 0.2, 0),
+    boxPart(THREE, 0.4, 0.68, 0.74, 0.27, 0.2, 0),
     boxPart(THREE, 0.22, 0.12, 0.34, 0, 0.58, 0),
   ]);
 
-  // 4: Octagonal Tiered Arcology / Industrial Complex on Octagonal Concrete Pad
-  const octPlinth = new THREE.CylinderGeometry(0.68, 0.72, 0.05, 8);
-  octPlinth.translate(0, 0.005, 0);
-  const octBase = new THREE.CylinderGeometry(0.54, 0.58, 0.42, 8);
-  octBase.translate(0, 0.24, 0);
-  const octMid = new THREE.CylinderGeometry(0.42, 0.48, 0.37, 8);
-  octMid.translate(0, 0.45 + 0.185, 0);
+  // 4: Octagonal Tiered Arcology / Industrial Complex
+  const octBase = new THREE.CylinderGeometry(0.54, 0.58, 0.44, 8);
+  octBase.translate(0, 0.22, 0);
+  const octMid = new THREE.CylinderGeometry(0.42, 0.48, 0.38, 8);
+  octMid.translate(0, 0.44 + 0.19, 0);
   const octCap = new THREE.CylinderGeometry(0.26, 0.34, 0.18, 8);
   octCap.translate(0, 0.82 + 0.09, 0);
-  const octagonalTower = mergePartGeometries(THREE, [octPlinth, octBase, octMid, octCap]);
+  const octagonalTower = mergePartGeometries(THREE, [octBase, octMid, octCap]);
 
   return [
     steppedTower,

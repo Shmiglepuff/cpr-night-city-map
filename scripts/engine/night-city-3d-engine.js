@@ -130,7 +130,7 @@ export class NightCity3DEngine {
         texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 
         this._groundTexture = texture;
-        this._terrain = buildNightCityTerrain(THREE, texture, texture.image);
+        this._terrain = buildNightCityTerrain(THREE, texture);
         this.scene.add(this._terrain.group);
 
         // Extract authentic city-block footprints right from the artwork pixels
