@@ -1,0 +1,104 @@
+/* ==========================================================================
+ * Night City Interactive Map — Scoped Design Tokens
+ * Harmonizes with Cyberpunk RED Core typography & dark neon UI.
+ * ========================================================================== */
+
+.cpr-ncm-window {
+  --ncm-bg-void: #05070c;
+  --ncm-bg-panel: #0a0f18;
+  --ncm-bg-elevated: #111826;
+  --ncm-bg-input: #080c14;
+  --ncm-bg-glass: rgb(10 15 24 / 92%);
+
+  --ncm-red: #ff003c;
+  --ncm-red-soft: rgb(255 0 60 / 18%);
+  --ncm-cyan: #00f0ff;
+  --ncm-cyan-soft: rgb(0 240 255 / 16%);
+  --ncm-yellow: #fcee0a;
+  --ncm-yellow-soft: rgb(252 238 10 / 16%);
+  --ncm-green: #00ff9d;
+  --ncm-violet: #b84dff;
+
+  --ncm-text-primary: #edf4ff;
+  --ncm-text-secondary: #98abc4;
+  --ncm-text-muted: #657894;
+
+  --ncm-border: rgb(0 240 255 / 22%);
+  --ncm-border-strong: rgb(0 240 255 / 48%);
+  --ncm-border-red: rgb(255 0 60 / 55%);
+  --ncm-shadow-neon: 0 0 18px rgb(0 240 255 / 18%);
+  --ncm-shadow-red: 0 0 18px rgb(255 0 60 / 28%);
+
+  --ncm-font-display: var(--cpr-font-pause, "Tektur"), var(--cpr-font-hero, "Rubik"), "Segoe UI", sans-serif;
+  --ncm-font-ui: var(--cpr-font-primary, "Jost"), "Segoe UI", system-ui, sans-serif;
+  --ncm-font-mono: ui-monospace, "Cascadia Code", "Consolas", monospace;
+
+  --ncm-chamfer-sm: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+  --ncm-chamfer-md: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 11px 100%, 0 calc(100% - 11px));
+
+  color-scheme: dark;
+  font-family: var(--ncm-font-ui);
+  color: var(--ncm-text-primary);
+}
+
+/* Override Foundry ApplicationV2 chrome for seamless cyberpunk dark frame */
+.cpr-ncm-window.application {
+  background: var(--ncm-bg-void);
+  border: 1px solid var(--ncm-border-red);
+  box-shadow:
+    0 22px 60px rgb(0 0 0 / 82%),
+    0 0 0 1px rgb(0 240 255 / 16%),
+    0 0 32px rgb(255 0 60 / 18%);
+}
+
+.cpr-ncm-window .window-header {
+  background: linear-gradient(90deg, #16050c 0%, #0b101a 52%, #07141f 100%);
+  border-bottom: 1px solid var(--ncm-border-red);
+  color: var(--ncm-text-primary);
+  font-family: var(--ncm-font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cpr-ncm-window .window-content {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--ncm-bg-void);
+}
+
+/* Directory quick-launch button (Foundry Scene & Journal sidebars) */
+.cpr-ncm-launch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  inline-size: 100%;
+  min-block-size: 32px;
+  margin-block-start: 0.35rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid rgb(255 0 60 / 68%);
+  background: linear-gradient(135deg, #190710 0%, #0c1624 100%);
+  color: #f4f8ff;
+  font-family: var(--cpr-font-pause, "Tektur"), "Segoe UI", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+.cpr-ncm-launch-btn i {
+  color: #00f0ff;
+}
+
+@media (hover: hover) {
+  .cpr-ncm-launch-btn:hover {
+    border-color: #00f0ff;
+    background: linear-gradient(135deg, #270917 0%, #0d2236 100%);
+    box-shadow: 0 0 14px rgb(0 240 255 / 30%);
+  }
+}

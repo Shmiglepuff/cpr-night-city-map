@@ -1,0 +1,132 @@
+<header class="ncm-header">
+  <div class="ncm-brand">
+    <span class="ncm-brand-badge" aria-hidden="true">
+      <i class="fa-solid fa-map-location-dot"></i>
+    </span>
+    <div class="ncm-brand-copy">
+      <span class="ncm-brand-title">NIGHT CITY</span>
+      <span class="ncm-brand-sub">{{localize "CPR_NCM.header.subtitle"}}</span>
+    </div>
+  </div>
+
+  <div
+    class="ncm-mode-switcher"
+    role="toolbar"
+    aria-label="{{localize 'CPR_NCM.aria.viewModes'}}"
+    focusgroup="toolbar inline wrap"
+  >
+    <button
+      type="button"
+      class="ncm-mode-btn {{#if isTactical}}is-active{{/if}}"
+      data-action="switchMode"
+      data-mode="tactical"
+      aria-pressed="{{#if isTactical}}true{{else}}false{{/if}}"
+    >
+      <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+      <span>{{localize "CPR_NCM.mode.tactical"}}</span>
+    </button>
+    <button
+      type="button"
+      class="ncm-mode-btn {{#if isPiggyback}}is-active{{/if}}"
+      data-action="switchMode"
+      data-mode="piggyback"
+      aria-pressed="{{#if isPiggyback}}true{{else}}false{{/if}}"
+    >
+      <i class="fa-solid fa-globe" aria-hidden="true"></i>
+      <span>{{localize "CPR_NCM.mode.piggyback"}}</span>
+    </button>
+  </div>
+
+  <div
+    class="ncm-toolbar-actions"
+    role="toolbar"
+    aria-label="{{localize 'CPR_NCM.aria.mapActions'}}"
+    focusgroup="toolbar inline wrap"
+  >
+    <button
+      type="button"
+      class="ncm-tool-btn {{#if sidebarOpen}}is-active{{/if}}"
+      data-action="toggleSidebar"
+      aria-pressed="{{#if sidebarOpen}}true{{else}}false{{/if}}"
+      title="{{localize 'CPR_NCM.toolbar.toggleSidebar'}}"
+    >
+      <i class="fa-solid fa-bars-staggered" aria-hidden="true"></i>
+      <span>{{localize "CPR_NCM.toolbar.sidebar"}}</span>
+    </button>
+
+    {{#if isTactical}}
+      {{#if canCreate}}
+        <button
+          type="button"
+          class="ncm-tool-btn ncm-tool-btn-primary {{#if placeMode}}is-active{{/if}}"
+          data-action="togglePlaceMode"
+          aria-pressed="{{#if placeMode}}true{{else}}false{{/if}}"
+          title="{{localize 'CPR_NCM.toolbar.placePinHint'}}"
+        >
+          <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+          <span>{{localize "CPR_NCM.toolbar.placePin"}}</span>
+        </button>
+      {{/if}}
+
+      <button
+        type="button"
+        class="ncm-tool-btn {{#if dragLocked}}is-active{{/if}}"
+        data-action="toggleDragLock"
+        aria-pressed="{{#if dragLocked}}true{{else}}false{{/if}}"
+        title="{{localize 'CPR_NCM.toolbar.lockDragHint'}}"
+      >
+        <i class="fa-solid {{#if dragLocked}}fa-lock{{else}}fa-lock-open{{/if}}" aria-hidden="true"></i>
+      </button>
+
+      <div class="ncm-zoom-group" role="group" aria-label="{{localize 'CPR_NCM.aria.zoomControls'}}">
+        <button
+          type="button"
+          class="ncm-tool-btn ncm-icon-only"
+          data-action="zoomOut"
+          aria-label="{{localize 'CPR_NCM.toolbar.zoomOut'}}"
+          title="{{localize 'CPR_NCM.toolbar.zoomOut'}}"
+        >
+          <i class="fa-solid fa-minus" aria-hidden="true"></i>
+        </button>
+        <span class="ncm-zoom-readout" data-ncm-zoom-readout>{{zoomPercent}}%</span>
+        <button
+          type="button"
+          class="ncm-tool-btn ncm-icon-only"
+          data-action="zoomIn"
+          aria-label="{{localize 'CPR_NCM.toolbar.zoomIn'}}"
+          title="{{localize 'CPR_NCM.toolbar.zoomIn'}}"
+        >
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        </button>
+        <button
+          type="button"
+          class="ncm-tool-btn ncm-icon-only"
+          data-action="fitView"
+          aria-label="{{localize 'CPR_NCM.toolbar.fitView'}}"
+          title="{{localize 'CPR_NCM.toolbar.fitView'}}"
+        >
+          <i class="fa-solid fa-expand" aria-hidden="true"></i>
+        </button>
+      </div>
+    {{else}}
+      <button
+        type="button"
+        class="ncm-tool-btn"
+        data-action="reloadPiggyback"
+        title="{{localize 'CPR_NCM.toolbar.reloadLive'}}"
+      >
+        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+        <span>{{localize "CPR_NCM.toolbar.reload"}}</span>
+      </button>
+      <button
+        type="button"
+        class="ncm-tool-btn ncm-tool-btn-primary"
+        data-action="openPiggybackExternal"
+        title="{{localize 'CPR_NCM.toolbar.openExternalHint'}}"
+      >
+        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+        <span>{{localize "CPR_NCM.toolbar.openExternal"}}</span>
+      </button>
+    {{/if}}
+  </div>
+</header>

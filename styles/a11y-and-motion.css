@@ -1,0 +1,58 @@
+/* ==========================================================================
+ * Accessibility, Keyboard Focus, Reduced Motion & Forced Colors Support
+ * ========================================================================== */
+
+.ncm-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.cpr-ncm-window :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible,
+.cpr-ncm-launch-btn:focus-visible {
+  outline: 2px solid #00f0ff;
+  outline-offset: 2px;
+}
+
+.ncm-cat-option input:focus-visible + .ncm-cat-option-tile {
+  outline: 2px solid #00f0ff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cpr-ncm-window *,
+  .cpr-ncm-window *::before,
+  .cpr-ncm-window *::after,
+  .cpr-ncm-launch-btn {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .cpr-ncm-window,
+  .ncm-drawer,
+  .ncm-pin-hex,
+  .ncm-tool-btn,
+  .ncm-mode-btn,
+  .ncm-btn,
+  .ncm-mini-btn,
+  .ncm-cat-chip,
+  .cpr-ncm-launch-btn {
+    forced-color-adjust: auto;
+    border: 1px solid ButtonText;
+    clip-path: none;
+  }
+
+  .ncm-mode-btn.is-active,
+  .ncm-pin.is-selected .ncm-pin-hex {
+    border-color: Highlight;
+  }
+}

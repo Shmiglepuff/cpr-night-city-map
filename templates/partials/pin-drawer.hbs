@@ -1,0 +1,330 @@
+<aside
+  class="ncm-drawer"
+  aria-label="{{localize 'CPR_NCM.aria.pinDrawer'}}"
+  style="--ncm-drawer-accent: {{drawer.pin.accentColor}};"
+>
+  <div class="ncm-drawer-header">
+    <div class="ncm-drawer-title-wrap">
+      <span class="ncm-drawer-icon" aria-hidden="true">
+        <i class="{{drawer.pin.categoryIcon}}"></i>
+      </span>
+      <div class="ncm-drawer-headings">
+        {{#if drawer.isEdit}}
+          <h2 class="ncm-drawer-title">
+            {{#if drawer.isNew}}
+              {{localize "CPR_NCM.drawer.newTitle"}}
+            {{else}}
+              {{localize "CPR_NCM.drawer.editTitle"}}
+            {{/if}}
+          </h2>
+        {{else}}
+          <h2 class="ncm-drawer-title">{{drawer.pin.name}}</h2>
+        {{/if}}
+        <span class="ncm-drawer-sub">
+          {{drawer.pin.categoryLabel}} · {{drawer.pin.districtLabel}}
+        </span>
+      </div>
+    </div>
+    <button
+      type="button"
+      class="ncm-icon-close"
+      data-action="closeDrawer"
+      aria-label="{{localize 'CPR_NCM.action.close'}}"
+      title="{{localize 'CPR_NCM.action.close'}}"
+    >
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <div class="ncm-drawer-scroll">
+    {{#if drawer.isView}}
+      <div class="ncm-dossier">
+        <div class="ncm-dossier-badges">
+          <span class="ncm-badge" style="--ncm-badge-color: {{drawer.pin.statusColor}};">
+            {{drawer.pin.statusLabel}}
+          </span>
+          <span class="ncm-badge ncm-badge-neutral">
+            <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
+            {{drawer.pin.x}}, {{drawer.pin.y}}
+          </span>
+          {{#if drawer.pin.gmOnly}}
+            <span class="ncm-badge ncm-badge-gm">
+              <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+              {{localize "CPR_NCM.field.gmOnly"}}
+            </span>
+          {{/if}}
+        </div>
+
+        {{#if drawer.pin.linkedUuid}}
+          <div class="ncm-linked-card">
+            <div class="ncm-linked-info">
+              <span class="ncm-linked-type">{{drawer.pin.linkedType}}</span>
+              <strong class="ncm-linked-name">{{drawer.pin.linkedName}}</strong>
+            </div>
+            <button
+              type="button"
+              class="ncm-mini-btn ncm-mini-btn-accent"
+              data-action="openLinkedDoc"
+              data-uuid="{{drawer.pin.linkedUuid}}"
+            >
+              <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i>
+              <span>{{localize "CPR_NCM.action.openDoc"}}</span>
+            </button>
+          </div>
+        {{/if}}
+
+        <div class="ncm-dossier-notes-block">
+          <span class="ncm-field-kicker">{{localize "CPR_NCM.field.notes"}}</span>
+          {{#if drawer.pin.notes}}
+            <p class="ncm-dossier-notes">{{drawer.pin.notes}}</p>
+          {{else}}
+            <p class="ncm-dossier-empty">{{localize "CPR_NCM.drawer.noNotes"}}</p>
+          {{/if}}
+        </div>
+
+        <div class="ncm-dossier-meta">
+          <span>{{localize "CPR_NCM.drawer.author"}}: <strong>{{drawer.pin.authorName}}</strong></span>
+        </div>
+
+        <div class="ncm-dossier-actions">
+          <button type="button" class="ncm-btn ncm-btn-cyan" data-action="pingSelectedPin">
+            <i class="fa-solid fa-satellite-dish" aria-hidden="true"></i>
+            <span>{{localize "CPR_NCM.action.pingAll"}}</span>
+          </button>
+          <button type="button" class="ncm-btn" data-action="centerSelectedPin">
+            <i class="fa-solid fa-crosshairs" aria-hidden="true"></i>
+            <span>{{localize "CPR_NCM.action.focus"}}</span>
+          </button>
+          {{#if drawer.canEdit}}
+            <button type="button" class="ncm-btn ncm-btn-primary" data-action="startEditPin">
+              <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+              <span>{{localize "CPR_NCM.action.edit"}}</span>
+            </button>
+          {{/if}}
+          {{#if drawer.canDelete}}
+            <button type="button" class="ncm-btn ncm-btn-danger" data-action="deletePin">
+              <i class="fa-solid fa-trash" aria-hidden="true"></i>
+              <span>{{localize "CPR_NCM.action.delete"}}</span>
+            </button>
+          {{/if}}
+        </div>
+      </div>
+    {{else}}
+      <form class="ncm-pin-form" data-ncm-pin-form novalidate>
+        <div class="ncm-field">
+          <label class="ncm-label" for="ncm-field-name">
+            {{localize "CPR_NCM.field.name"}} <span class="ncm-req" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="ncm-field-name"
+            name="name"
+            type="text"
+            class="ncm-input"
+            value="{{drawer.pin.name}}"
+            placeholder="{{localize 'CPR_NCM.placeholder.name'}}"
+            maxlength="120"
+            required
+          />
+        </div>
+
+        <fieldset class="ncm-fieldset">
+          <legend class="ncm-label">{{localize "CPR_NCM.field.category"}}</legend>
+          <div class="ncm-cat-picker">
+            {{#each drawer.categories}}
+              <label
+                class="ncm-cat-option"
+                style="--ncm-opt-color: {{this.color}};"
+                title="{{this.label}}"
+              >
+                <input
+                  type="radio"
+                  name="category"
+                  value="{{this.id}}"
+                  {{#if this.selected}}checked{{/if}}
+                />
+                <span class="ncm-cat-option-tile">
+                  <i class="{{this.icon}}" aria-hidden="true"></i>
+                  <span>{{this.label}}</span>
+                </span>
+              </label>
+            {{/each}}
+          </div>
+        </fieldset>
+
+        <div class="ncm-field-grid">
+          <div class="ncm-field">
+            <label class="ncm-label" for="ncm-field-district">
+              {{localize "CPR_NCM.field.district"}}
+            </label>
+            <select id="ncm-field-district" name="district" class="ncm-select">
+              {{#each drawer.districts}}
+                <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>
+                  {{this.label}}
+                </option>
+              {{/each}}
+            </select>
+          </div>
+
+          <div class="ncm-field">
+            <label class="ncm-label" for="ncm-field-status">
+              {{localize "CPR_NCM.field.status"}}
+            </label>
+            <select id="ncm-field-status" name="status" class="ncm-select">
+              {{#each drawer.statuses}}
+                <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>
+                  {{this.label}}
+                </option>
+              {{/each}}
+            </select>
+          </div>
+        </div>
+
+        <div class="ncm-coords-row">
+          <div class="ncm-field">
+            <label class="ncm-label" for="ncm-field-x">X</label>
+            <input
+              id="ncm-field-x"
+              name="x"
+              type="number"
+              class="ncm-input"
+              min="0"
+              max="{{mapWidth}}"
+              value="{{drawer.pin.x}}"
+              required
+            />
+          </div>
+          <div class="ncm-field">
+            <label class="ncm-label" for="ncm-field-y">Y</label>
+            <input
+              id="ncm-field-y"
+              name="y"
+              type="number"
+              class="ncm-input"
+              min="0"
+              max="{{mapHeight}}"
+              value="{{drawer.pin.y}}"
+              required
+            />
+          </div>
+          <button
+            type="button"
+            class="ncm-mini-btn ncm-pick-coord-btn"
+            data-action="pickCoordsOnMap"
+            title="{{localize 'CPR_NCM.action.pickOnMapHint'}}"
+          >
+            <i class="fa-solid fa-crosshairs" aria-hidden="true"></i>
+            <span>{{localize "CPR_NCM.action.pickOnMap"}}</span>
+          </button>
+        </div>
+
+        <div class="ncm-color-gm-row">
+          <label class="ncm-check-pill">
+            <input
+              type="checkbox"
+              name="useCustomColor"
+              {{#if drawer.pin.hasCustomColor}}checked{{/if}}
+            />
+            <span>{{localize "CPR_NCM.field.customColor"}}</span>
+          </label>
+          <label class="ncm-sr-only" for="ncm-field-color">{{localize "CPR_NCM.field.customColor"}}</label>
+          <input
+            id="ncm-field-color"
+            name="color"
+            type="color"
+            class="ncm-color-input"
+            value="{{drawer.pin.colorInputValue}}"
+          />
+          {{#if drawer.isGM}}
+            <label class="ncm-check-pill ncm-check-gm">
+              <input
+                type="checkbox"
+                name="gmOnly"
+                {{#if drawer.pin.gmOnly}}checked{{/if}}
+              />
+              <span>
+                <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+                {{localize "CPR_NCM.field.gmOnly"}}
+              </span>
+            </label>
+          {{/if}}
+        </div>
+
+        <div class="ncm-field">
+          <label class="ncm-label" for="ncm-field-notes">
+            {{localize "CPR_NCM.field.notes"}}
+          </label>
+          <textarea
+            id="ncm-field-notes"
+            name="notes"
+            class="ncm-textarea"
+            rows="4"
+            maxlength="4000"
+            placeholder="{{localize 'CPR_NCM.placeholder.notes'}}"
+          >{{drawer.pin.notes}}</textarea>
+        </div>
+
+        <div class="ncm-field">
+          <label class="ncm-label" for="ncm-field-uuid">
+            {{localize "CPR_NCM.field.linkedDocument"}}
+          </label>
+          <div class="ncm-dropzone" data-ncm-dropzone>
+            {{#if drawer.pin.linkedUuid}}
+              <div class="ncm-dropzone-linked">
+                <i class="fa-solid fa-link" aria-hidden="true"></i>
+                <div class="ncm-dropzone-text">
+                  <strong>{{drawer.pin.linkedName}}</strong>
+                  <span>{{drawer.pin.linkedType}} · {{drawer.pin.linkedUuid}}</span>
+                </div>
+                <button
+                  type="button"
+                  class="ncm-icon-close"
+                  data-action="clearLinkedDoc"
+                  aria-label="{{localize 'CPR_NCM.action.unlink'}}"
+                  title="{{localize 'CPR_NCM.action.unlink'}}"
+                >
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+              </div>
+            {{else}}
+              <div class="ncm-dropzone-empty">
+                <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i>
+                <span>{{localize "CPR_NCM.placeholder.dropDocument"}}</span>
+              </div>
+            {{/if}}
+            <input
+              id="ncm-field-uuid"
+              name="linkedUuid"
+              type="text"
+              class="ncm-input ncm-input-mono"
+              value="{{drawer.pin.linkedUuid}}"
+              placeholder="Actor.xxx / JournalEntry.xxx / Scene.xxx"
+            />
+            <input type="hidden" name="linkedName" value="{{drawer.pin.linkedName}}" />
+            <input type="hidden" name="linkedType" value="{{drawer.pin.linkedType}}" />
+          </div>
+        </div>
+
+        <div class="ncm-form-footer">
+          <button type="submit" class="ncm-btn ncm-btn-primary">
+            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+            <span>{{localize "CPR_NCM.action.save"}}</span>
+          </button>
+          <button type="button" class="ncm-btn" data-action="cancelEditPin">
+            <span>{{localize "CPR_NCM.action.cancel"}}</span>
+          </button>
+          {{#if drawer.canDelete}}
+            <button
+              type="button"
+              class="ncm-btn ncm-btn-danger ncm-btn-icon-end"
+              data-action="deletePin"
+              aria-label="{{localize 'CPR_NCM.action.delete'}}"
+              title="{{localize 'CPR_NCM.action.delete'}}"
+            >
+              <i class="fa-solid fa-trash" aria-hidden="true"></i>
+            </button>
+          {{/if}}
+        </div>
+      </form>
+    {{/if}}
+  </div>
+</aside>

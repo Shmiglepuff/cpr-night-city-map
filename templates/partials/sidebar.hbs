@@ -1,0 +1,245 @@
+<aside class="ncm-sidebar" aria-label="{{localize 'CPR_NCM.aria.sidebar'}}">
+  <div class="ncm-sidebar-top">
+    <search class="ncm-search-box">
+      <label class="ncm-sr-only" for="ncm-pin-search">
+        {{localize "CPR_NCM.sidebar.searchLabel"}}
+      </label>
+      <i class="fa-solid fa-magnifying-glass ncm-search-icon" aria-hidden="true"></i>
+      <input
+        id="ncm-pin-search"
+        type="search"
+        class="ncm-search-input"
+        data-ncm-search
+        value="{{sidebar.query}}"
+        placeholder="{{localize 'CPR_NCM.sidebar.searchPlaceholder'}}"
+        autocomplete="off"
+      />
+    </search>
+
+    <div class="ncm-filter-row">
+      <div class="ncm-select-wrap">
+        <label class="ncm-sr-only" for="ncm-district-filter">
+          {{localize "CPR_NCM.field.district"}}
+        </label>
+        <select id="ncm-district-filter" class="ncm-select" data-ncm-filter-district>
+          {{#each sidebar.districtOptions}}
+            <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>
+              {{this.label}}
+            </option>
+          {{/each}}
+        </select>
+      </div>
+
+      <div class="ncm-select-wrap">
+        <label class="ncm-sr-only" for="ncm-status-filter">
+          {{localize "CPR_NCM.field.status"}}
+        </label>
+        <select id="ncm-status-filter" class="ncm-select" data-ncm-filter-status>
+          {{#each sidebar.statusOptions}}
+            <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>
+              {{this.label}}
+            </option>
+          {{/each}}
+        </select>
+      </div>
+    </div>
+
+    {{#if sidebar.isGM}}
+      <div class="ncm-select-wrap ncm-gm-filter-row">
+        <label class="ncm-sr-only" for="ncm-gm-filter">
+          {{localize "CPR_NCM.field.visibility"}}
+        </label>
+        <select id="ncm-gm-filter" class="ncm-select" data-ncm-filter-gm>
+          {{#each sidebar.gmFilterOptions}}
+            <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>
+              {{this.label}}
+            </option>
+          {{/each}}
+        </select>
+      </div>
+    {{/if}}
+
+    <details class="ncm-section-accordion" open>
+      <summary class="ncm-section-summary">
+        <span>
+          <i class="fa-solid fa-tags" aria-hidden="true"></i>
+          {{localize "CPR_NCM.sidebar.categories"}}
+        </span>
+        {{#if sidebar.hasActiveCategoryFilter}}
+          <button
+            type="button"
+            class="ncm-inline-clear"
+            data-action="clearFilters"
+          >
+            {{localize "CPR_NCM.sidebar.reset"}}
+          </button>
+        {{/if}}
+      </summary>
+      <div class="ncm-category-grid">
+        {{#each sidebar.categoryChips}}
+          <button
+            type="button"
+            class="ncm-cat-chip {{#if this.selected}}is-selected{{/if}} {{#unless this.active}}is-dimmed{{/unless}}"
+            style="--ncm-chip-color: {{this.color}};"
+            data-action="toggleCategory"
+            data-category="{{this.id}}"
+            aria-pressed="{{#if this.selected}}true{{else}}false{{/if}}"
+            title="{{this.label}}"
+          >
+            <i class="{{this.icon}}" aria-hidden="true"></i>
+            <span class="ncm-cat-chip-name">{{this.label}}</span>
+            <span class="ncm-cat-chip-count">{{this.count}}</span>
+          </button>
+        {{/each}}
+      </div>
+    </details>
+  </div>
+
+  <div class="ncm-pin-list-header">
+    <span class="ncm-pin-list-title">
+      {{localize "CPR_NCM.sidebar.markers"}} ({{sidebar.filteredCount}})
+    </span>
+    {{#if canCreate}}
+      <button
+        type="button"
+        class="ncm-mini-btn ncm-mini-btn-accent"
+        data-action="createPinCenter"
+        title="{{localize 'CPR_NCM.sidebar.addMarkerTitle'}}"
+      >
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        <span>{{localize "CPR_NCM.sidebar.addMarker"}}</span>
+      </button>
+    {{/if}}
+  </div>
+
+  <ul class="ncm-pin-list" role="list">
+    {{#each sidebar.pins}}
+      <li class="ncm-pin-row {{#if this.isSelected}}is-selected{{/if}}" style="--ncm-row-color: {{this.accentColor}};">
+        <button
+          type="button"
+          class="ncm-pin-row-main"
+          data-action="selectPin"
+          data-pin-id="{{this.id}}"
+        >
+          <span class="ncm-pin-row-icon" aria-hidden="true">
+            <i class="{{this.categoryIcon}}"></i>
+          </span>
+          <span class="ncm-pin-row-body">
+            <span class="ncm-pin-row-name">
+              {{this.name}}
+              {{#if this.gmOnly}}
+                <i class="fa-solid fa-eye-slash ncm-row-flag" title="{{localize 'CPR_NCM.field.gmOnly'}}"></i>
+              {{/if}}
+              {{#if this.linkedUuid}}
+                <i class="fa-solid fa-link ncm-row-flag is-link" title="{{this.linkedName}}"></i>
+              {{/if}}
+            </span>
+            <span class="ncm-pin-row-meta">
+              <span>{{this.districtLabel}}</span>
+              <span class="ncm-dot" aria-hidden="true">·</span>
+              <span class="ncm-status-tag" style="--ncm-status-color: {{this.statusColor}};">
+                {{this.statusLabel}}
+              </span>
+            </span>
+          </span>
+        </button>
+        <button
+          type="button"
+          class="ncm-pin-row-ping"
+          data-action="quickPingPin"
+          data-pin-id="{{this.id}}"
+          aria-label="{{localize 'CPR_NCM.action.ping'}}: {{this.name}}"
+          title="{{localize 'CPR_NCM.action.pingAll'}}"
+        >
+          <i class="fa-solid fa-satellite-dish" aria-hidden="true"></i>
+        </button>
+      </li>
+    {{else}}
+      <li class="ncm-pin-empty">
+        <i class="fa-solid fa-radar" aria-hidden="true"></i>
+        <p>{{localize "CPR_NCM.sidebar.noMarkers"}}</p>
+        <button type="button" class="ncm-mini-btn" data-action="clearFilters">
+          {{localize "CPR_NCM.sidebar.clearFilters"}}
+        </button>
+      </li>
+    {{/each}}
+  </ul>
+
+  <div class="ncm-sidebar-footer">
+    {{#if sidebar.isTactical}}
+      <details class="ncm-section-accordion">
+        <summary class="ncm-section-summary">
+          <span>
+            <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+            {{localize "CPR_NCM.sidebar.layers"}}
+          </span>
+        </summary>
+        <div class="ncm-layers-grid">
+          <label class="ncm-check-pill">
+            <input type="checkbox" data-ncm-layer="pinLabels" {{#if sidebar.layers.pinLabels}}checked{{/if}} />
+            <span>{{localize "CPR_NCM.layer.pinLabels"}}</span>
+          </label>
+          {{#unless sidebar.hasCustomMap}}
+            <label class="ncm-check-pill">
+              <input type="checkbox" data-ncm-layer="districts" {{#if sidebar.layers.districts}}checked{{/if}} />
+              <span>{{localize "CPR_NCM.layer.districts"}}</span>
+            </label>
+            <label class="ncm-check-pill">
+              <input type="checkbox" data-ncm-layer="highways" {{#if sidebar.layers.highways}}checked{{/if}} />
+              <span>{{localize "CPR_NCM.layer.highways"}}</span>
+            </label>
+            <label class="ncm-check-pill">
+              <input type="checkbox" data-ncm-layer="ncart" {{#if sidebar.layers.ncart}}checked{{/if}} />
+              <span>{{localize "CPR_NCM.layer.ncart"}}</span>
+            </label>
+            <label class="ncm-check-pill">
+              <input type="checkbox" data-ncm-layer="labels" {{#if sidebar.layers.labels}}checked{{/if}} />
+              <span>{{localize "CPR_NCM.layer.labels"}}</span>
+            </label>
+            <label class="ncm-check-pill">
+              <input type="checkbox" data-ncm-layer="grid" {{#if sidebar.layers.grid}}checked{{/if}} />
+              <span>{{localize "CPR_NCM.layer.grid"}}</span>
+            </label>
+          {{/unless}}
+        </div>
+      </details>
+    {{/if}}
+
+    <details class="ncm-section-accordion">
+      <summary class="ncm-section-summary">
+        <span>
+          <i class="fa-solid fa-toolbox" aria-hidden="true"></i>
+          {{localize "CPR_NCM.sidebar.dataTools"}}
+        </span>
+      </summary>
+      <div class="ncm-tools-grid">
+        {{#if sidebar.isGM}}
+          <button type="button" class="ncm-mini-btn" data-action="pickCustomMap">
+            <i class="fa-solid fa-image" aria-hidden="true"></i>
+            <span>{{localize "CPR_NCM.tools.customMap"}}</span>
+          </button>
+          {{#if sidebar.hasCustomMap}}
+            <button type="button" class="ncm-mini-btn" data-action="resetCustomMap">
+              <i class="fa-solid fa-vector-square" aria-hidden="true"></i>
+              <span>{{localize "CPR_NCM.tools.vectorMap"}}</span>
+            </button>
+          {{/if}}
+        {{/if}}
+        <button type="button" class="ncm-mini-btn" data-action="exportPins">
+          <i class="fa-solid fa-file-export" aria-hidden="true"></i>
+          <span>{{localize "CPR_NCM.tools.exportJson"}}</span>
+        </button>
+        {{#if sidebar.isGM}}
+          <button type="button" class="ncm-mini-btn" data-action="importPins">
+            <i class="fa-solid fa-file-import" aria-hidden="true"></i>
+            <span>{{localize "CPR_NCM.tools.importJson"}}</span>
+          </button>
+          <button type="button" class="ncm-mini-btn" data-action="restoreStarters">
+            <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+            <span>{{localize "CPR_NCM.tools.restoreStarters"}}</span>
+          </button>
+        {{/if}}
+      </div>
+    </details>
+  </div>
+</aside>

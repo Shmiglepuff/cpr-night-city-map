@@ -1,0 +1,49 @@
+name: Build & Publish Foundry v14 Module Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Syntax & import check
+        run: npm run check:syntax
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Package Foundry v14 module release
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: npm run package
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Night City Interactive Map (Foundry v14) ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          files: |
+            release/module.json
+            release/cpr-night-city-map.zip

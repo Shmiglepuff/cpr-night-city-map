@@ -1,0 +1,19 @@
+{
+  "name": "cpr-night-city-map",
+  "version": "1.0.0",
+  "description": "Interactive Night City Atlas & Piggyback Live Map module for Cyberpunk RED in Foundry VTT v14",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Shmiglepuff/cpr-night-city-map"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check:syntax": "node scripts/tools/check-syntax.mjs",
+    "package": "node scripts/tools/package-release.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
