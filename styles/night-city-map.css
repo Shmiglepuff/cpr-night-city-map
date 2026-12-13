@@ -47,7 +47,7 @@
 .ncm3d-overlay {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 95;
   background: #04070e;
   overflow: hidden;
   user-select: none;

@@ -8,7 +8,8 @@
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "reset": "Reset camera (R)",
-      "close": "Close (Esc)",
+      "close": "Close",
+      "closeHint": "Close 3D Map (Esc)",
       "hint": "Left-Drag: Pan · Right-Drag: Orbit & Tilt 3D · Wheel: Deep Zoom · Shift+Click: New Pin · Alt+Click: 3D Ping · R: Reset"
     },
     "keybinding": {

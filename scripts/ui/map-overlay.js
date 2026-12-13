@@ -1,7 +1,7 @@
 /**
  * Full-screen frameless WebGL2 3D Night City overlay.
  * 98% pure interactive 3D cityscape with ultra-minimal translucent corner HUD
- * controls and a compact floating card when a 3D pin is clicked.
+ * controls, guaranteed CSS loading, capture-phase Escape close, and fail-safe cleanup.
  */
 
 import {
@@ -30,6 +30,40 @@ import {
 } from "./pin-dialogs.js";
 
 /**
+ * Ensure the module stylesheet is present in `<head>` even if Foundry cached an
+ * older `module.json` manifest across a hot reload without a server restart.
+ */
+function ensureStylesheetLoaded() {
+  const id = "cpr-ncm-runtime-css";
+  if (document.getElementById(id)) return;
+  const href = `modules/${MODULE_ID}/styles/night-city-map.css`;
+  const alreadyLinked = [...document.styleSheets].some((sheet) =>
+    sheet.href?.includes("night-city-map.css"),
+  );
+  if (alreadyLinked) return;
+  const link = document.createElement("link");
+  link.id = id;
+  link.rel = "stylesheet";
+  link.href = href;
+  document.head.appendChild(link);
+}
+
+/**
+ * Check whether an open Foundry DialogV2 modal is currently rendered above the map.
+ */
+function hasOpenDialog() {
+  if (document.querySelector("dialog[open]")) return true;
+  const instances = globalThis.foundry?.applications?.instances;
+  if (!instances) return false;
+  for (const app of instances.values()) {
+    if (app?.rendered && app.element?.classList?.contains("dialog")) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Singleton full-screen 3D Night City overlay controller.
  */
 class NightCity3DOverlay {
@@ -50,30 +84,29 @@ class NightCity3DOverlay {
    * @param {{ focusPinId?: string }} [options]
    */
   open(options = {}) {
-    if (this.isOpen) {
+    if (this.isOpen && this.rootEl?.isConnected) {
       if (options.focusPinId) this.focusPin(options.focusPinId);
       return;
     }
+
+    // Clean any stale DOM from a prior abnormal termination
+    this.close();
+    ensureStylesheetLoaded();
 
     this.isOpen = true;
     this.selectedPinId = null;
     this.movingPinId = null;
     this.isTopView = false;
 
-    this.#mountDom();
-    this.#mountEngine();
-    this.refreshPins();
-
-    this._pingUnsub = onMapPing((ping) => {
-      this.engine?.spawnPing(ping);
-      if (ping.focus) {
-        this.engine?.flyToPixel(ping.x, ping.y, 44);
-      }
-    });
-
+    // Register Escape in capture phase BEFORE mounting WebGL so nothing can trap the user
     this._keyHandler = (event) => {
       if (event.key !== "Escape") return;
-      if (document.querySelector(".dialog, .application.dialog")) return;
+      if (hasOpenDialog()) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+
       if (this.movingPinId || this.engine?.placeMode) {
         this.#clearPlacementModes();
         return;
@@ -86,7 +119,27 @@ class NightCity3DOverlay {
       }
       this.close();
     };
-    window.addEventListener("keydown", this._keyHandler);
+    window.addEventListener("keydown", this._keyHandler, { capture: true });
+
+    try {
+      this.#mountDom();
+      this.#mountEngine();
+      this.refreshPins();
+    } catch (error) {
+      console.error("[cpr-night-city-map] Failed to initialize 3D map:", error);
+      ui.notifications?.error(
+        `Night City 3D Map error: ${error?.message ?? error}`,
+      );
+      this.close();
+      return;
+    }
+
+    this._pingUnsub = onMapPing((ping) => {
+      this.engine?.spawnPing(ping);
+      if (ping.focus) {
+        this.engine?.flyToPixel(ping.x, ping.y, 44);
+      }
+    });
 
     if (options.focusPinId) {
       this.focusPin(options.focusPinId);
@@ -96,30 +149,49 @@ class NightCity3DOverlay {
   }
 
   /**
-   * Close and cleanly dispose WebGL resources.
+   * Close and cleanly dispose all WebGL & DOM resources without ever throwing.
    */
   close() {
-    if (!this.isOpen) return;
     this.isOpen = false;
     this.selectedPinId = null;
     this.movingPinId = null;
 
     if (this._keyHandler) {
-      window.removeEventListener("keydown", this._keyHandler);
+      window.removeEventListener("keydown", this._keyHandler, { capture: true });
       this._keyHandler = null;
     }
-    this._pingUnsub?.();
+
+    try {
+      this._pingUnsub?.();
+    } catch {
+      // ignore
+    }
     this._pingUnsub = null;
-    this.engine?.dispose();
+
+    try {
+      this.engine?.dispose();
+    } catch (error) {
+      console.warn("[cpr-night-city-map] WebGL dispose warning:", error);
+    }
     this.engine = null;
+
     this.rootEl?.remove();
     this.rootEl = null;
 
-    Hooks.callAll("cprNcmSyncTopBar");
+    // Belt-and-suspenders: remove any orphaned overlay element
+    for (const orphan of document.querySelectorAll(".ncm3d-overlay")) {
+      orphan.remove();
+    }
+
+    try {
+      Hooks.callAll("cprNcmSyncTopBar");
+    } catch {
+      // ignore outside Foundry
+    }
   }
 
   toggle() {
-    if (this.isOpen) {
+    if (this.isOpen && this.rootEl?.isConnected) {
       this.close();
     } else {
       this.open();
@@ -165,17 +237,23 @@ class NightCity3DOverlay {
 
     const root = document.createElement("div");
     root.className = "ncm3d-overlay";
+    // Critical inline fallback layout guarantees overlay & close button work even before stylesheet loads
+    root.style.position = "fixed";
+    root.style.inset = "0";
+    root.style.zIndex = "95";
+    root.style.background = "#04070e";
+    root.style.overflow = "hidden";
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-label", game.i18n.localize("CPR_NCM.controls.openMap"));
 
     root.innerHTML = `
-      <div class="ncm3d-viewport" data-ncm3d-viewport></div>
+      <div class="ncm3d-viewport" data-ncm3d-viewport style="position:absolute;inset:0;"></div>
 
-      <div class="ncm3d-hud-top-left">
+      <div class="ncm3d-hud-top-left" style="position:absolute;top:14px;left:16px;z-index:10;pointer-events:none;">
         <span class="ncm3d-logo">NIGHT CITY <span class="ncm3d-logo-tag">3D</span></span>
       </div>
 
-      <div class="ncm3d-hud-top-right" role="toolbar" aria-label="${esc("CPR_NCM.controls.openMap")}">
+      <div class="ncm3d-hud-top-right" role="toolbar" aria-label="${esc("CPR_NCM.controls.openMap")}" style="position:absolute;top:14px;right:16px;z-index:10;display:flex;gap:6px;align-items:center;">
         ${
           canCreate
             ? `<button type="button" class="ncm3d-pill ncm3d-pill-accent" data-ncm-act="place">
@@ -197,8 +275,9 @@ class NightCity3DOverlay {
         <button type="button" class="ncm3d-pill ncm3d-pill-icon" data-ncm-act="reset" aria-label="${esc("CPR_NCM.controls.reset")}" title="${esc("CPR_NCM.controls.reset")}">
           <i class="fa-solid fa-compass" aria-hidden="true"></i>
         </button>
-        <button type="button" class="ncm3d-pill ncm3d-pill-close" data-ncm-act="close" aria-label="${esc("CPR_NCM.controls.close")}" title="${esc("CPR_NCM.controls.close")}">
+        <button type="button" class="ncm3d-pill ncm3d-pill-close" data-ncm-act="close" title="${esc("CPR_NCM.controls.closeHint")}">
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          <span>${esc("CPR_NCM.controls.close")}</span>
         </button>
       </div>
 
@@ -208,9 +287,18 @@ class NightCity3DOverlay {
       <div class="ncm3d-hud-hint">${esc("CPR_NCM.controls.hint")}</div>
     `;
 
+    // Prevent canvas pointer capture from interfering with any HUD button click
+    root.addEventListener("pointerdown", (event) => {
+      if (event.target.closest("[data-ncm-act]")) {
+        event.stopPropagation();
+      }
+    });
+
     root.addEventListener("click", (event) => {
       const btn = event.target.closest("[data-ncm-act]");
       if (!btn) return;
+      event.preventDefault();
+      event.stopPropagation();
       this.#handleAction(btn.dataset.ncmAct);
     });
 
@@ -275,7 +363,6 @@ class NightCity3DOverlay {
           return;
         }
 
-        // Clicking empty city closes open pin card cleanly
         if (this.selectedPinId) {
           this.selectedPinId = null;
           this.#renderSelectedCard();
