@@ -66,15 +66,17 @@ const HOLO_BUILDING_FRAGMENT = /* glsl */ `
     vec3 color = darkBody;
 
     if (isRoof) {
-      // Sleek dark architectural rooftop with razor-thin glowing holographic rim
-      float rim = 1.0 - smoothstep(0.03, 0.09, min(edgeX, edgeY));
-      float innerTech = step(0.32, vUv.x) * step(vUv.x, 0.68) * step(0.32, vUv.y) * step(vUv.y, 0.68);
-      color = mix(vec3(0.028, 0.045, 0.082), vec3(0.045, 0.075, 0.125), innerTech * 0.45);
-      color += vAccent * rim * 0.68;
+      // Sleek dark architectural rooftop with ultra-fine hairline holographic rim
+      float edgeW = min(vUv.x, 1.0 - vUv.x) * vScale.x;
+      float edgeD = min(vUv.y, 1.0 - vUv.y) * vScale.z;
+      float rim = 1.0 - smoothstep(0.01, 0.042, min(edgeW, edgeD));
+      float innerTech = step(0.34, vUv.x) * step(vUv.x, 0.66) * step(0.34, vUv.y) * step(vUv.y, 0.66);
+      color = mix(vec3(0.026, 0.042, 0.076), vec3(0.042, 0.068, 0.115), innerTech * 0.4);
+      color += vAccent * rim * 0.42;
     } else {
       // Vertical gradient from dark street base to slightly brighter holographic crown
       float heightRatio = clamp(vWorldPos.y / max(vScale.y, 0.5), 0.0, 1.0);
-      color = mix(vec3(0.02, 0.03, 0.06), vec3(0.05, 0.085, 0.145), heightRatio);
+      color = mix(vec3(0.02, 0.03, 0.058), vec3(0.048, 0.08, 0.138), heightRatio);
 
       // Uniform world-space cyberpunk skyscraper floors & crisp glowing window slits
       float floorSpacing = 0.62;
@@ -84,29 +86,30 @@ const HOLO_BUILDING_FRAGMENT = /* glsl */ `
       float colLocal = fract(vUv.x * max(3.0, floor(vScale.x * 4.5)));
 
       float windowMask =
-        smoothstep(0.24, 0.32, floorLocal) * (1.0 - smoothstep(0.68, 0.76, floorLocal)) *
-        smoothstep(0.16, 0.24, colLocal) * (1.0 - smoothstep(0.76, 0.84, colLocal));
+        smoothstep(0.26, 0.34, floorLocal) * (1.0 - smoothstep(0.66, 0.74, floorLocal)) *
+        smoothstep(0.18, 0.26, colLocal) * (1.0 - smoothstep(0.74, 0.82, colLocal));
 
       float litSeed = hash21(vec2(colIdx + floor(vWorldPos.x * 1.7), floorIdx + floor(vWorldPos.z * 1.7)));
       float lit = step(0.62, litSeed) * (0.45 + 0.55 * hash21(vec2(floorIdx, litSeed * 19.0)));
 
-      // Subtle cool-cyan/ice windows with occasional accent highlights (cohesive, never rainbow!)
       vec3 winCol = mix(vec3(0.45, 0.88, 1.0), vAccent, step(0.86, litSeed));
       color += winCol * windowMask * lit * 0.72;
 
-      // Fine holographic horizontal scanline floor dividers
-      float floorLine = 1.0 - smoothstep(0.0, 0.09, abs(floorLocal - 0.04));
-      color += vAccent * floorLine * 0.16;
+      // Subtle horizontal architectural floor dividers
+      float floorLine = 1.0 - smoothstep(0.0, 0.07, abs(floorLocal - 0.03));
+      color += vAccent * floorLine * 0.11;
 
-      // Razor-sharp holographic wireframe corner edges + glowing top roofline
-      float vEdge = 1.0 - smoothstep(0.015, 0.055, edgeX);
-      float topEdge = 1.0 - smoothstep(0.012, 0.048, 1.0 - vUv.y);
-      float edgeGlow = max(vEdge * 0.45, topEdge * 0.82);
+      // Ultra-fine world-space hairline corner & roofline edges (never chunky!)
+      float wallEdgeX = min(vUv.x, 1.0 - vUv.x) * max(vScale.x, vScale.z);
+      float wallTop = (1.0 - vUv.y) * vScale.y;
+      float vEdge = 1.0 - smoothstep(0.008, 0.032, wallEdgeX);
+      float topEdge = 1.0 - smoothstep(0.008, 0.038, wallTop);
+      float edgeGlow = max(vEdge * 0.28, topEdge * 0.52);
       color += vAccent * edgeGlow;
 
       // Subtle vertical holographic scan pulse sweeping gently upward
       float sweep = exp(-pow(fract(vWorldPos.y * 0.06 - uTime * 0.08) - 0.5, 2.0) * 90.0);
-      color += vAccent * sweep * 0.14;
+      color += vAccent * sweep * 0.11;
     }
 
     // Smooth atmospheric depth fog matching scene.fog

@@ -9,6 +9,7 @@ export const DEFAULT_MAP_IMAGE = `modules/${MODULE_ID}/assets/night-city-map.jpg
 export const SETTINGS_KEYS = Object.freeze({
   PINS: "pins",
   PINS_SEEDED: "pinsSeeded",
+  SEED_VERSION: "seedVersion",
   ALLOW_PLAYER_PINS: "allowPlayerPins",
   SHOW_TOP_BAR_BUTTON: "showTopBarButton",
   CUSTOM_MAP_IMAGE: "customMapImage",

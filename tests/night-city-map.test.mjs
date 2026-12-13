@@ -22,6 +22,7 @@ import {
   buildStarterPins,
   canUserCreatePin,
   canUserModifyPin,
+  mergeMissingStarterPins,
   normalizePin,
   removePinFromList,
   upsertPinInList,
@@ -85,15 +86,35 @@ describe("3D World Coordinates, District Classification & Camera Auto-Tilt", () 
 });
 
 describe("Starter Locations & 3D Pin Store", () => {
-  it("builds 20 bilingual starter pins inside canvas bounds and 9 district labels", () => {
+  it("builds 65 bilingual starter pins inside canvas bounds and merges missing pins non-destructively", () => {
     assert.equal(DISTRICT_LABELS.length, 9);
-    assert.equal(NIGHT_CITY_LOCATIONS.length, 20);
+    assert.equal(NIGHT_CITY_LOCATIONS.length, 65);
+    const seen = new Set();
+    for (const loc of NIGHT_CITY_LOCATIONS) {
+      assert.ok(!seen.has(loc.id), `Duplicate location id: ${loc.id}`);
+      seen.add(loc.id);
+      assert.ok(isValidCategory(loc.category), `Invalid category for ${loc.id}`);
+      assert.ok(loc.x > 0 && loc.x < MAP_PIXEL_WIDTH, `x out of bounds for ${loc.id}`);
+      assert.ok(loc.y > 0 && loc.y < MAP_PIXEL_HEIGHT, `y out of bounds for ${loc.id}`);
+    }
+
     const ruPins = buildStarterPins("ru");
     const enPins = buildStarterPins("en");
-    assert.equal(ruPins.length, 20);
-    assert.equal(enPins.length, 20);
+    assert.equal(ruPins.length, 65);
+    assert.equal(enPins.length, 65);
     assert.equal(ruPins.find((p) => p.id === "nc-arasaka-tower").name, "Башня Арасаки");
     assert.equal(enPins.find((p) => p.id === "nc-arasaka-tower").name, "Arasaka Tower");
+
+    // Non-destructive merge preserves user edits and custom pins while adding missing starters
+    const existing = [
+      normalizePin({ id: "nc-afterlife", name: "My Custom Afterlife", x: 1349, y: 491 }),
+      normalizePin({ id: "pin-user-custom", name: "Crew Safehouse", x: 1400, y: 800 }),
+    ];
+    const merged = mergeMissingStarterPins(existing, "ru");
+    assert.equal(merged.addedCount, 64);
+    assert.equal(merged.pins.length, 66);
+    assert.equal(merged.pins.find((p) => p.id === "nc-afterlife").name, "My Custom Afterlife");
+    assert.equal(merged.pins.find((p) => p.id === "pin-user-custom").name, "Crew Safehouse");
   });
 
   it("enforces permissions, sanitizes gmOnly for players, and supports upsert/delete", () => {

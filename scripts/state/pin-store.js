@@ -5,7 +5,10 @@
 
 import { MODULE_ID, SETTINGS_KEYS } from "../data/constants.js";
 import { isValidCategory } from "../data/categories.js";
-import { NIGHT_CITY_LOCATIONS } from "../data/locations.js";
+import {
+  NIGHT_CITY_LOCATIONS,
+  STARTER_PINS_VERSION,
+} from "../data/locations.js";
 import { clampPixel, detectDistrict } from "../engine/coords.js";
 
 /**
@@ -168,15 +171,48 @@ export async function saveAllPinsAsGM(pins) {
 }
 
 /**
- * Seed starter Night City landmarks once on the very first active GM load.
+ * Non-destructively merge any missing canonical starter pins into a list
+ * while preserving every existing custom pin and user modification.
+ *
+ * @param {Array<object>} existingPins
+ * @param {"ru"|"en"} [lang]
+ * @returns {{ pins: Array<object>, addedCount: number }}
+ */
+export function mergeMissingStarterPins(existingPins, lang = resolveLang()) {
+  const existingIds = new Set(existingPins.map((p) => p.id));
+  const starters = buildStarterPins(lang);
+  const next = [...existingPins];
+  let addedCount = 0;
+
+  for (const starter of starters) {
+    if (!existingIds.has(starter.id)) {
+      next.push(starter);
+      addedCount += 1;
+    }
+  }
+  return { pins: next, addedCount };
+}
+
+/**
+ * Seed starter Night City landmarks on first launch and seamlessly top up newly
+ * added canonical landmarks whenever `STARTER_PINS_VERSION` increases.
  */
 export async function ensureStarterPinsSeeded() {
   if (game.users.activeGM !== game.user) return;
-  const seeded = game.settings.get(MODULE_ID, SETTINGS_KEYS.PINS_SEEDED);
-  if (seeded) return;
+  const currentSeedVersion = Number(
+    game.settings.get(MODULE_ID, SETTINGS_KEYS.SEED_VERSION) || 0,
+  );
+  if (currentSeedVersion >= STARTER_PINS_VERSION) return;
 
-  if (getStoredPins().length === 0) {
-    await saveAllPinsAsGM(buildStarterPins(resolveLang()));
+  const existing = getStoredPins();
+  const { pins, addedCount } = mergeMissingStarterPins(existing, resolveLang());
+  if (addedCount > 0 || existing.length === 0) {
+    await saveAllPinsAsGM(pins);
   }
   await game.settings.set(MODULE_ID, SETTINGS_KEYS.PINS_SEEDED, true);
+  await game.settings.set(
+    MODULE_ID,
+    SETTINGS_KEYS.SEED_VERSION,
+    STARTER_PINS_VERSION,
+  );
 }

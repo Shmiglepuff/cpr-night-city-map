@@ -23,6 +23,13 @@ export function registerModuleSettings() {
     default: false,
   });
 
+  game.settings.register(MODULE_ID, SETTINGS_KEYS.SEED_VERSION, {
+    scope: "world",
+    config: false,
+    type: Number,
+    default: 0,
+  });
+
   game.settings.register(MODULE_ID, SETTINGS_KEYS.ALLOW_PLAYER_PINS, {
     name: "CPR_NCM.settings.allowPlayerPins.name",
     hint: "CPR_NCM.settings.allowPlayerPins.hint",

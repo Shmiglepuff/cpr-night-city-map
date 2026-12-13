@@ -9,13 +9,16 @@ import {
   MODULE_ID,
   SETTINGS_KEYS,
 } from "../data/constants.js";
-import { getCategory } from "../data/categories.js";
+import { getCategory, PIN_CATEGORIES } from "../data/categories.js";
 import { NightCity3DEngine } from "../engine/night-city-3d-engine.js";
 import {
   canUserCreatePin,
   canUserModifyPin,
+  getStoredPins,
   getVisiblePins,
+  mergeMissingStarterPins,
   resolveLang,
+  saveAllPinsAsGM,
 } from "../state/pin-store.js";
 import {
   broadcastPing,
@@ -74,6 +77,9 @@ class NightCity3DOverlay {
     this.selectedPinId = null;
     this.movingPinId = null;
     this.isTopView = false;
+    this.searchOpen = false;
+    this.searchQuery = "";
+    this.activeCategory = "all";
     this._pingUnsub = null;
     this._keyHandler = null;
   }
@@ -109,6 +115,11 @@ class NightCity3DOverlay {
 
       if (this.movingPinId || this.engine?.placeMode) {
         this.#clearPlacementModes();
+        return;
+      }
+      if (this.searchOpen) {
+        this.searchOpen = false;
+        this.#renderSearchPopover();
         return;
       }
       if (this.selectedPinId) {
@@ -213,19 +224,38 @@ class NightCity3DOverlay {
   }
 
   /**
-   * Sync 3D beacons & active card whenever Foundry World Settings update.
+   * Return visible pins matching the active search query & category filter.
+   */
+  #getFilteredPins() {
+    const query = this.searchQuery.trim().toLowerCase();
+    return getVisiblePins().filter((pin) => {
+      if (this.activeCategory !== "all" && pin.category !== this.activeCategory) {
+        return false;
+      }
+      if (!query) return true;
+      const hay = `${pin.name} ${pin.district} ${pin.notes}`.toLowerCase();
+      return hay.includes(query);
+    });
+  }
+
+  /**
+   * Sync 3D beacons, active card & search popover whenever filters or settings change.
    */
   refreshPins() {
     if (!this.isOpen || !this.engine) return;
-    const pins = getVisiblePins();
+    const filtered = this.#getFilteredPins();
+    const allVisible = getVisiblePins();
     if (
       this.selectedPinId &&
-      !pins.some((p) => p.id === this.selectedPinId)
+      !allVisible.some((p) => p.id === this.selectedPinId)
     ) {
       this.selectedPinId = null;
     }
-    this.engine.setPins(pins, this.selectedPinId);
+    this.engine.setPins(filtered, this.selectedPinId);
     this.#renderSelectedCard();
+    this.#renderSearchPopover();
+    const badge = this.rootEl?.querySelector("[data-ncm-pin-count]");
+    if (badge) badge.textContent = String(filtered.length);
   }
 
   #mountDom() {
@@ -254,6 +284,10 @@ class NightCity3DOverlay {
       </div>
 
       <div class="ncm3d-hud-top-right" role="toolbar" aria-label="${esc("CPR_NCM.controls.openMap")}" style="position:absolute;top:14px;right:16px;z-index:10;display:flex;gap:6px;align-items:center;">
+        <button type="button" class="ncm3d-pill" data-ncm-act="toggleSearch" title="${esc("CPR_NCM.controls.searchHint")}">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <span data-ncm-pin-count>0</span>
+        </button>
         ${
           canCreate
             ? `<button type="button" class="ncm3d-pill ncm3d-pill-accent" data-ncm-act="place">
@@ -281,15 +315,22 @@ class NightCity3DOverlay {
         </button>
       </div>
 
+      <div class="ncm3d-search-popover" data-ncm-search-pop hidden></div>
       <div class="ncm3d-mode-banner" data-ncm-banner hidden></div>
       <div class="ncm3d-pin-card" data-ncm-card hidden></div>
 
       <div class="ncm3d-hud-hint">${esc("CPR_NCM.controls.hint")}</div>
     `;
 
-    // Prevent canvas pointer capture from interfering with any HUD button click
+    // Prevent canvas pointer capture from interfering with HUD buttons or search popover
     root.addEventListener("pointerdown", (event) => {
-      if (event.target.closest("[data-ncm-act]")) {
+      if (event.target.closest("[data-ncm-act], [data-ncm-search-pop], [data-ncm-card]")) {
+        event.stopPropagation();
+      }
+    });
+
+    root.addEventListener("wheel", (event) => {
+      if (event.target.closest("[data-ncm-search-pop], [data-ncm-card]")) {
         event.stopPropagation();
       }
     });
@@ -299,7 +340,7 @@ class NightCity3DOverlay {
       if (!btn) return;
       event.preventDefault();
       event.stopPropagation();
-      this.#handleAction(btn.dataset.ncmAct);
+      this.#handleAction(btn.dataset.ncmAct, btn);
     });
 
     document.body.appendChild(root);
@@ -372,9 +413,40 @@ class NightCity3DOverlay {
     });
   }
 
-  async #handleAction(action) {
+  async #handleAction(action, target = null) {
     if (action === "close") {
       this.close();
+      return;
+    }
+    if (action === "toggleSearch") {
+      this.searchOpen = !this.searchOpen;
+      this.#renderSearchPopover(true);
+      return;
+    }
+    if (action === "filterCat") {
+      const cat = target?.dataset?.cat || "all";
+      this.activeCategory = this.activeCategory === cat ? "all" : cat;
+      this.refreshPins();
+      return;
+    }
+    if (action === "flyPin") {
+      const pinId = target?.dataset?.pinId;
+      if (pinId) this.focusPin(pinId);
+      return;
+    }
+    if (action === "restoreStarters") {
+      if (!game.user?.isGM) return;
+      const { pins, addedCount } = mergeMissingStarterPins(
+        getStoredPins(),
+        resolveLang(),
+      );
+      if (addedCount > 0) {
+        await saveAllPinsAsGM(pins);
+      }
+      ui.notifications?.info(
+        game.i18n.format("CPR_NCM.toast.restoredCount", { count: addedCount }),
+      );
+      this.refreshPins();
       return;
     }
     if (action === "reset") {
@@ -483,6 +555,77 @@ class NightCity3DOverlay {
     } else {
       el.hidden = false;
       el.textContent = text;
+    }
+  }
+
+  #renderSearchPopover(focusInput = false) {
+    const pop = this.rootEl?.querySelector("[data-ncm-search-pop]");
+    const toggleBtn = this.rootEl?.querySelector('[data-ncm-act="toggleSearch"]');
+    toggleBtn?.classList.toggle("is-active", this.searchOpen);
+    if (!pop) return;
+
+    if (!this.searchOpen) {
+      pop.hidden = true;
+      return;
+    }
+
+    const esc = (v) => foundry.utils.escapeHTML(String(v ?? ""));
+    const filtered = this.#getFilteredPins().sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+
+    const catPills = [
+      `<button type="button" class="ncm3d-cat-pill ${this.activeCategory === "all" ? "is-active" : ""}" data-ncm-act="filterCat" data-cat="all">${esc(game.i18n.localize("CPR_NCM.controls.allCategories"))}</button>`,
+      ...PIN_CATEGORIES.map((c) => {
+        const active = this.activeCategory === c.id ? "is-active" : "";
+        return `<button type="button" class="ncm3d-cat-pill ${active}" style="--ncm-cat:${c.color}" data-ncm-act="filterCat" data-cat="${c.id}">${esc(game.i18n.localize(c.labelKey))}</button>`;
+      }),
+    ].join("");
+
+    const rows = filtered
+      .map((pin) => {
+        const cat = getCategory(pin.category);
+        const sel = pin.id === this.selectedPinId ? "is-selected" : "";
+        return `
+          <button type="button" class="ncm3d-search-row ${sel}" style="--ncm-cat:${cat.color}" data-ncm-act="flyPin" data-pin-id="${esc(pin.id)}">
+            <span class="ncm3d-row-dot" aria-hidden="true"></span>
+            <span class="ncm3d-row-text">
+              <strong>${esc(pin.name)}</strong>
+              <small>${esc(pin.district)}</small>
+            </span>
+          </button>
+        `;
+      })
+      .join("");
+
+    const gmRestore = game.user?.isGM
+      ? `<button type="button" class="ncm3d-mini ncm3d-restore-btn" data-ncm-act="restoreStarters">
+           <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+           <span>${esc(game.i18n.localize("CPR_NCM.controls.restoreStarters"))}</span>
+         </button>`
+      : "";
+
+    pop.hidden = false;
+    pop.innerHTML = `
+      <input type="search" class="ncm3d-search-input" data-ncm-search-input value="${esc(this.searchQuery)}" placeholder="${esc(game.i18n.localize("CPR_NCM.controls.searchPlaceholder"))}" autocomplete="off" />
+      <div class="ncm3d-cat-row">${catPills}</div>
+      <div class="ncm3d-search-list">${rows || `<div class="ncm3d-search-empty">${esc(game.i18n.localize("CPR_NCM.controls.noResults"))}</div>`}</div>
+      ${gmRestore}
+    `;
+
+    const input = pop.querySelector("[data-ncm-search-input]");
+    if (input) {
+      input.addEventListener("input", (event) => {
+        this.searchQuery = event.currentTarget.value;
+        const pos = event.currentTarget.selectionStart;
+        this.refreshPins();
+        const nextInput = this.rootEl?.querySelector("[data-ncm-search-input]");
+        if (nextInput) {
+          nextInput.focus();
+          if (pos !== null) nextInput.setSelectionRange(pos, pos);
+        }
+      });
+      if (focusInput) input.focus();
     }
   }
 

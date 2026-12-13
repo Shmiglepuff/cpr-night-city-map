@@ -135,9 +135,9 @@ export class Pins3DLayer {
     this._disposables = [];
     this._hoveredId = null;
 
-    this._beaconGeom = new THREE.OctahedronGeometry(1.15, 0);
-    this._ringGeom = new THREE.RingGeometry(1.4, 1.85, 24);
-    this._stemGeom = new THREE.CylinderGeometry(0.08, 0.08, 1, 6);
+    this._beaconGeom = new THREE.OctahedronGeometry(0.92, 0);
+    this._ringGeom = new THREE.RingGeometry(1.15, 1.55, 24);
+    this._stemGeom = new THREE.CylinderGeometry(0.065, 0.065, 1, 6);
   }
 
   /**
@@ -157,9 +157,10 @@ export class Pins3DLayer {
       const isSelected = pin.id === selectedPinId;
       const world = pixelToWorld(pin.x, pin.y);
 
-      // Float cleanly above surrounding skyline (higher over Corpo Plaza)
+      // Layer heights subtly by district & category so 65+ markers read cleanly in 3D
       const isCore = Math.hypot(world.x + 1.1, world.z - 2.3) < 22;
-      const baseHeight = isCore ? 17.5 : 10.5;
+      const majorCat = ["corp", "fixer", "gig", "transit"].includes(pin.category);
+      const baseHeight = (isCore ? 15.5 : 8.5) + (majorCat ? 2.4 : 0);
 
       const root = new THREE.Group();
       root.position.set(world.x, 0, world.z);
@@ -322,17 +323,17 @@ export class Pins3DLayer {
         entry.baseHeight + 1.2 + Math.sin(elapsed * 2.2 + entry.phase) * 0.4;
       entry.beacon.scale.setScalar(boost * Math.max(0.65, Math.min(1.25, camDist / 115)));
 
-      // Clean uncluttered labels: show selected/hovered always, and nearby pins as you zoom in!
+      // Clean uncluttered labels: show selected/hovered always, and local neighborhood pins on close zoom
       const dist = camera.position.distanceTo(entry.root.position);
-      const showLabel = entry.isSelected || hovered || dist < 92;
+      const showLabel = entry.isSelected || hovered || dist < 56;
       entry.labelSprite.visible = showLabel;
       if (showLabel) {
         const labelScale =
-          Math.max(4.8, Math.min(14.5, dist * 0.115)) *
+          Math.max(4.4, Math.min(13.0, dist * 0.115)) *
           (hovered || entry.isSelected ? 1.15 : 1.0);
         entry.labelSprite.scale.set(labelScale, labelScale * (112 / 512), 1);
         entry.labelSprite.position.y =
-          entry.beacon.position.y + Math.max(1.8, labelScale * 0.22);
+          entry.beacon.position.y + Math.max(1.6, labelScale * 0.22);
       }
     }
 

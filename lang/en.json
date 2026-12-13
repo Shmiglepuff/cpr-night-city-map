@@ -10,6 +10,11 @@
       "reset": "Reset camera (R)",
       "close": "Close",
       "closeHint": "Close 3D Map (Esc)",
+      "searchHint": "Search & filter Night City markers",
+      "searchPlaceholder": "Search locations, fixers, districts...",
+      "allCategories": "All",
+      "noResults": "No matching markers found.",
+      "restoreStarters": "Restore Missing Landmarks",
       "hint": "Left-Drag: Pan · Right-Drag: Orbit & Tilt 3D · Wheel: Deep Zoom · Shift+Click: New Pin · Alt+Click: 3D Ping · R: Reset"
     },
     "keybinding": {
@@ -57,7 +62,8 @@
       "remotePing": "{user} pinged \"{label}\" on the 3D Night City Map.",
       "linkNotFound": "Linked Foundry document was not found in this world.",
       "noPermission": "You do not have permission to edit this marker.",
-      "noActiveGm": "A GM must be connected to save player markers."
+      "noActiveGm": "A GM must be connected to save player markers.",
+      "restoredCount": "Added missing canonical Night City landmarks: {count}."
     },
     "settings": {
       "allowPlayerPins": {

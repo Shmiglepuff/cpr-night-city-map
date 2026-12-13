@@ -10,14 +10,14 @@ import { pixelToWorld } from "./coords.js";
 /**
  * Create a mesh paired with crisp holographic `EdgesGeometry` neon outlines!
  */
-function addHoloPart(THREE, parent, geometry, bodyMat, edgeColor, edgeOpacity = 0.72) {
+function addHoloPart(THREE, parent, geometry, bodyMat, edgeColor, edgeOpacity = 0.5) {
   const mesh = new THREE.Mesh(geometry, bodyMat);
   const edges = new THREE.LineSegments(
     new THREE.EdgesGeometry(geometry, 18),
     new THREE.LineBasicMaterial({
       color: edgeColor,
       transparent: true,
-      opacity: edgeOpacity,
+      opacity: Math.min(0.6, edgeOpacity * 0.68),
     }),
   );
   mesh.add(edges);
