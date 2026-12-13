@@ -53,4 +53,5 @@ Hooks.once("init", () => {
 Hooks.once("ready", async () => {
   registerSocketListener();
   await ensureStarterPinsSeeded();
+  Hooks.callAll("cprNcmSyncTopBar");
 });

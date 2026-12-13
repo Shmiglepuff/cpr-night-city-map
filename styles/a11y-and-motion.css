@@ -15,7 +15,8 @@
 }
 
 .cpr-ncm-window :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible,
-.cpr-ncm-launch-btn:focus-visible {
+.cpr-ncm-launch-btn:focus-visible,
+.cpr-ncm-topbar-btn:focus-visible {
   outline: 2px solid #00f0ff;
   outline-offset: 2px;
 }
@@ -29,7 +30,8 @@
   .cpr-ncm-window *,
   .cpr-ncm-window *::before,
   .cpr-ncm-window *::after,
-  .cpr-ncm-launch-btn {
+  .cpr-ncm-launch-btn,
+  .cpr-ncm-topbar-btn {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -45,7 +47,8 @@
   .ncm-btn,
   .ncm-mini-btn,
   .ncm-cat-chip,
-  .cpr-ncm-launch-btn {
+  .cpr-ncm-launch-btn,
+  .cpr-ncm-topbar-btn {
     forced-color-adjust: auto;
     border: 1px solid ButtonText;
     clip-path: none;

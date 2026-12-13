@@ -102,3 +102,92 @@
     box-shadow: 0 0 14px rgb(0 240 255 / 30%);
   }
 }
+
+/* Top-bar docked Night City Map button inside Foundry v14 #ui-top */
+.cpr-ncm-topbar-dock {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-block-start: 0.2rem;
+  z-index: 5;
+}
+
+.cpr-ncm-topbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 32px;
+  padding: 0.3rem 0.9rem;
+  border: 1px solid rgb(255 0 60 / 78%);
+  border-top-width: 2px;
+  background: linear-gradient(135deg, rgb(22 7 15 / 94%) 0%, rgb(9 18 31 / 94%) 100%);
+  color: #f3f7ff;
+  font-family: var(--cpr-font-pause, "Tektur"), "Segoe UI", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px));
+  box-shadow:
+    0 6px 20px rgb(0 0 0 / 55%),
+    0 0 14px rgb(255 0 60 / 26%);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    background 140ms ease,
+    transform 140ms ease;
+}
+
+.cpr-ncm-topbar-btn i {
+  color: #00f0ff;
+  font-size: 0.85rem;
+}
+
+.cpr-ncm-topbar-dot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 999px;
+  background: #ff003c;
+  box-shadow: 0 0 8px #ff003c;
+}
+
+.cpr-ncm-topbar-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 20px;
+  padding: 0.05rem 0.35rem;
+  background: rgb(0 240 255 / 16%);
+  border: 1px solid rgb(0 240 255 / 45%);
+  color: #00f0ff;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.68rem;
+  line-height: 1.2;
+}
+
+.cpr-ncm-topbar-btn.is-open {
+  border-color: #00f0ff;
+  background: linear-gradient(135deg, rgb(12 31 46 / 96%) 0%, rgb(35 9 22 / 96%) 100%);
+  box-shadow:
+    0 6px 22px rgb(0 0 0 / 60%),
+    0 0 18px rgb(0 240 255 / 38%);
+}
+
+.cpr-ncm-topbar-btn.is-open .cpr-ncm-topbar-dot {
+  background: #00ff9d;
+  box-shadow: 0 0 8px #00ff9d;
+}
+
+@media (hover: hover) {
+  .cpr-ncm-topbar-btn:hover {
+    border-color: #00f0ff;
+    background: linear-gradient(135deg, rgb(38 10 22 / 96%) 0%, rgb(12 32 50 / 96%) 100%);
+    box-shadow:
+      0 8px 24px rgb(0 0 0 / 62%),
+      0 0 18px rgb(0 240 255 / 40%);
+    transform: translateY(1px);
+  }
+}

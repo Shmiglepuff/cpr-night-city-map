@@ -7,7 +7,8 @@
       "subtitle": "Dataterm Tactical Atlas // 2045–2077"
     },
     "controls": {
-      "openMap": "Night City Map"
+      "openMap": "Night City Map",
+      "topBarTooltip": "Open or close the Night City Interactive Map (Shift+M)"
     },
     "keybinding": {
       "toggleName": "Toggle Night City Map",
@@ -213,6 +214,10 @@
       "showPinLabels": {
         "name": "Show Pin Name Labels",
         "hint": "Display marker names beneath icons on the tactical map."
+      },
+      "showTopBarButton": {
+        "name": "Show Top-Bar Map Button",
+        "hint": "Dock a quick-launch Night City Map button at the top center of the Foundry VTT screen."
       }
     }
   }

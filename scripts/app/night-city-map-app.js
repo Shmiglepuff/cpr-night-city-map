@@ -124,13 +124,28 @@ export default class NightCityMapApp extends HandlebarsApplicationMixin(
    */
   static async open(options = {}) {
     let app = foundry.applications.instances.get(APP_ID);
+    const viewportW = typeof window !== "undefined" ? window.innerWidth : 1440;
+    const viewportH = typeof window !== "undefined" ? window.innerHeight : 900;
+    const width = Math.min(1260, Math.max(760, viewportW - 80));
+    const height = Math.min(820, Math.max(540, viewportH - 86));
+    const left = Math.max(16, Math.round((viewportW - width) / 2));
+    const top = 46;
+
     if (!app) {
-      app = new NightCityMapApp(options);
+      app = new NightCityMapApp({
+        ...options,
+        position: { width, height, left, top },
+      });
     } else if (options.mode && Object.values(VIEW_MODES).includes(options.mode)) {
       app.viewMode = options.mode;
     }
 
+    if (app.minimized) {
+      await app.maximize();
+    }
+
     await app.render({ force: true });
+    app.setPosition?.({ top, left, width, height });
     app.bringToFront?.();
 
     if (options.focusPinId) {
@@ -302,6 +317,8 @@ export default class NightCityMapApp extends HandlebarsApplicationMixin(
         this._viewport?.flyTo(target.x, target.y, target.scale ?? 1.55);
       });
     }
+
+    Hooks.callAll("cprNcmSyncTopBar");
   }
 
   /** @inheritDoc */
@@ -312,7 +329,9 @@ export default class NightCityMapApp extends HandlebarsApplicationMixin(
     this._viewport = null;
     this._pingUnsub?.();
     this._pingUnsub = null;
-    return super._onClose(options);
+    const result = await super._onClose(options);
+    Hooks.callAll("cprNcmSyncTopBar");
+    return result;
   }
 
   /**

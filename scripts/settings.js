@@ -17,6 +17,7 @@ import {
 function notifyOpenApp() {
   const app = foundry.applications.instances?.get(APP_ID);
   app?.refreshFromSettings?.();
+  Hooks.callAll("cprNcmSyncTopBar");
 }
 
 /**
@@ -95,5 +96,17 @@ export function registerModuleSettings() {
     type: Boolean,
     default: true,
     onChange: notifyOpenApp,
+  });
+
+  game.settings.register(MODULE_ID, SETTINGS_KEYS.SHOW_TOP_BAR_BUTTON, {
+    name: "CPR_NCM.settings.showTopBarButton.name",
+    hint: "CPR_NCM.settings.showTopBarButton.hint",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: () => {
+      Hooks.callAll("cprNcmSyncTopBar");
+    },
   });
 }

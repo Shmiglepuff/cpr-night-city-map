@@ -56,4 +56,5 @@ export const SETTINGS_KEYS = Object.freeze({
   PIGGYBACK_URL: "piggybackUrl",
   DEFAULT_VIEW_MODE: "defaultViewMode",
   SHOW_PIN_LABELS: "showPinLabels",
+  SHOW_TOP_BAR_BUTTON: "showTopBarButton",
 });
