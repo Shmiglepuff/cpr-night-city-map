@@ -1,13 +1,13 @@
 /* ==========================================================================
- * Night City Native Map — Minimal Top-Bar Dock & Native Dialog Styling
+ * Night City 3D Interactive Map — Top-Bar Launcher & Minimal WebGL2 HUD
  * ========================================================================== */
 
+/* Top-bar button docked inside Foundry v14 #ui-top */
 .cpr-ncm-topbar-dock {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
   margin-block-start: 0.2rem;
   z-index: 5;
 }
@@ -15,10 +15,10 @@
 .cpr-ncm-topbar-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.48rem;
   min-block-size: 32px;
-  padding: 0.3rem 0.85rem;
-  border: 1px solid rgb(255 0 60 / 75%);
+  padding: 0.3rem 0.9rem;
+  border: 1px solid rgb(255 0 60 / 78%);
   border-top-width: 2px;
   background: linear-gradient(135deg, rgb(20 6 14 / 92%) 0%, rgb(8 16 28 / 92%) 100%);
   color: #f3f7ff;
@@ -30,54 +30,266 @@
   cursor: pointer;
   backdrop-filter: blur(8px);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px));
-  box-shadow:
-    0 6px 18px rgb(0 0 0 / 50%),
-    0 0 12px rgb(255 0 60 / 22%);
-  transition:
-    border-color 140ms ease,
-    box-shadow 140ms ease,
-    background 140ms ease;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 50%), 0 0 12px rgb(255 0 60 / 24%);
+  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
 }
 
 .cpr-ncm-topbar-btn i {
   color: #00f0ff;
-  font-size: 0.84rem;
 }
 
 .cpr-ncm-topbar-btn.is-active {
   border-color: #00f0ff;
-  background: linear-gradient(135deg, rgb(10 28 42 / 94%) 0%, rgb(26 8 18 / 94%) 100%);
-  box-shadow:
-    0 6px 20px rgb(0 0 0 / 55%),
-    0 0 16px rgb(0 240 255 / 32%);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 55%), 0 0 16px rgb(0 240 255 / 35%);
 }
 
-.cpr-ncm-topbar-pin {
-  border-color: rgb(0 240 255 / 68%);
+/* Full-screen frameless 3D WebGL2 canvas overlay */
+.ncm3d-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #04070e;
+  overflow: hidden;
+  user-select: none;
+  color: #edf4ff;
+  font-family: var(--cpr-font-primary, "Jost"), "Segoe UI", system-ui, sans-serif;
 }
 
-.cpr-ncm-topbar-pin.is-placing {
+.ncm3d-viewport,
+.ncm3d-canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.ncm3d-canvas {
+  cursor: grab;
+}
+
+.ncm3d-canvas:active {
+  cursor: grabbing;
+}
+
+.ncm3d-canvas.is-placing {
+  cursor: crosshair !important;
+}
+
+/* Ultra-minimal translucent floating corner HUD */
+.ncm3d-hud-top-left {
+  position: absolute;
+  inset-block-start: 0.9rem;
+  inset-inline-start: 1rem;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.ncm3d-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem;
+  background: rgb(6 10 18 / 76%);
+  border: 1px solid rgb(0 240 255 / 32%);
+  backdrop-filter: blur(8px);
+  font-family: var(--cpr-font-pause, "Tektur"), "Segoe UI", sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #fcee0a;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+
+.ncm3d-logo-tag {
+  padding: 0.05rem 0.35rem;
+  background: #ff003c;
+  color: #fff;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+}
+
+.ncm3d-hud-top-right {
+  position: absolute;
+  inset-block-start: 0.9rem;
+  inset-inline-end: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  z-index: 5;
+}
+
+.ncm3d-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  min-block-size: 34px;
+  min-inline-size: 34px;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid rgb(0 240 255 / 38%);
+  background: rgb(7 12 22 / 82%);
+  color: #edf4ff;
+  backdrop-filter: blur(8px);
+  font-family: var(--cpr-font-pause, "Tektur"), "Segoe UI", sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+  transition: border-color 130ms ease, background 130ms ease, box-shadow 130ms ease;
+}
+
+.ncm3d-pill i {
+  color: #00f0ff;
+}
+
+.ncm3d-pill-icon {
+  padding-inline: 0.45rem;
+}
+
+.ncm3d-pill-accent {
+  border-color: rgb(255 0 60 / 75%);
+  background: rgb(32 7 16 / 86%);
+}
+
+.ncm3d-pill-accent i {
+  color: #ff2a55;
+}
+
+.ncm3d-pill-accent.is-active {
   border-color: #fcee0a;
-  background: linear-gradient(135deg, rgb(42 36 6 / 94%) 0%, rgb(22 10 14 / 94%) 100%);
   color: #fcee0a;
   box-shadow: 0 0 16px rgb(252 238 10 / 35%);
 }
 
-.cpr-ncm-topbar-pin.is-placing i {
+.ncm3d-pill-close {
+  border-color: rgb(255 0 60 / 65%);
+}
+
+.ncm3d-pill-close i {
+  color: #ff456e;
+}
+
+/* Placement banner */
+.ncm3d-mode-banner {
+  position: absolute;
+  inset-block-start: 4.2rem;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  padding: 0.42rem 0.9rem;
+  background: rgb(24 7 15 / 92%);
+  border: 1px solid #fcee0a;
   color: #fcee0a;
+  font-family: var(--cpr-font-pause, "Tektur"), "Segoe UI", sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+  z-index: 6;
+  pointer-events: none;
 }
 
-.cpr-ncm-topbar-btn:focus-visible {
-  outline: 2px solid #00f0ff;
-  outline-offset: 2px;
+/* Compact floating glass card when a 3D pin is selected */
+.ncm3d-pin-card {
+  position: absolute;
+  inset-block-end: 1.2rem;
+  inset-inline-end: 1rem;
+  inline-size: min(340px, calc(100vw - 2rem));
+  padding: 0.8rem 0.9rem;
+  background: rgb(7 12 22 / 90%);
+  border: 1px solid var(--ncm-accent, #00f0ff);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 72%), 0 0 22px color-mix(in srgb, var(--ncm-accent, #00f0ff) 25%, transparent);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  z-index: 6;
 }
 
-/* Crosshair feedback on Foundry's native WebGL canvas during "+ Pin" placement */
-body.cpr-ncm-placing #board {
-  cursor: crosshair !important;
+.ncm3d-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
-/* Compact native DialogV2 quick-pin spacing */
+.ncm3d-card-title {
+  display: block;
+  font-family: var(--cpr-font-pause, "Tektur"), "Segoe UI", sans-serif;
+  font-size: 0.95rem;
+  color: #fff;
+}
+
+.ncm3d-card-meta {
+  display: block;
+  margin-block-start: 0.1rem;
+  font-size: 0.72rem;
+  color: var(--ncm-accent, #00f0ff);
+}
+
+.ncm3d-card-x {
+  min-inline-size: 26px;
+  min-block-size: 26px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  background: transparent;
+  color: #98abc4;
+  cursor: pointer;
+}
+
+.ncm3d-card-notes {
+  margin: 0.55rem 0 0.7rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #d6e2f2;
+  white-space: pre-wrap;
+  max-block-size: 160px;
+  overflow-y: auto;
+}
+
+.ncm3d-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.ncm3d-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-block-size: 28px;
+  padding: 0.22rem 0.55rem;
+  border: 1px solid rgb(0 240 255 / 32%);
+  background: rgb(14 22 36 / 86%);
+  color: #edf4ff;
+  font-size: 0.73rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ncm3d-mini-cyan {
+  border-color: #00f0ff;
+  color: #00f0ff;
+}
+
+.ncm3d-mini-danger {
+  border-color: rgb(255 0 60 / 55%);
+  color: #ff8ba6;
+}
+
+.ncm3d-hud-hint {
+  position: absolute;
+  inset-block-end: 0.8rem;
+  inset-inline-start: 1rem;
+  padding: 0.25rem 0.6rem;
+  background: rgb(5 9 16 / 68%);
+  border: 1px solid rgb(0 240 255 / 18%);
+  color: #8ba3c0;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.7rem;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Native DialogV2 compact form spacing */
 .cpr-ncm-dialog-form {
   display: flex;
   flex-direction: column;
@@ -89,23 +301,43 @@ body.cpr-ncm-placing #board {
   min-block-size: 72px;
 }
 
+.cpr-ncm-topbar-btn:focus-visible,
+.ncm3d-overlay :is(button):focus-visible {
+  outline: 2px solid #00f0ff;
+  outline-offset: 2px;
+}
+
 @media (hover: hover) {
-  .cpr-ncm-topbar-btn:hover {
+  .cpr-ncm-topbar-btn:hover,
+  .ncm3d-pill:hover,
+  .ncm3d-mini:hover {
     border-color: #00f0ff;
-    box-shadow:
-      0 8px 22px rgb(0 0 0 / 58%),
-      0 0 16px rgb(0 240 255 / 36%);
+    box-shadow: 0 0 14px rgb(0 240 255 / 34%);
+  }
+
+  .ncm3d-pill-close:hover,
+  .ncm3d-mini-danger:hover {
+    border-color: #ff003c;
+    background: #ff003c;
+    color: #fff;
+  }
+
+  .ncm3d-pill-close:hover i {
+    color: #fff;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cpr-ncm-topbar-btn {
+  .cpr-ncm-topbar-btn,
+  .ncm3d-pill {
     transition-duration: 0.01ms !important;
   }
 }
 
 @media (forced-colors: active) {
-  .cpr-ncm-topbar-btn {
+  .cpr-ncm-topbar-btn,
+  .ncm3d-pill,
+  .ncm3d-pin-card {
     forced-color-adjust: auto;
     border: 1px solid ButtonText;
     clip-path: none;

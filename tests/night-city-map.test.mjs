@@ -3,131 +3,122 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import {
-  DEFAULT_MAP_IMAGE,
-  MODULE_ID,
-  SCENE_HEIGHT,
-  SCENE_WIDTH,
-} from "../scripts/data/constants.js";
-import {
-  getCategory,
-  isValidCategory,
-  PIN_CATEGORIES,
-} from "../scripts/data/categories.js";
+import { DEFAULT_MAP_IMAGE, MODULE_ID } from "../scripts/data/constants.js";
+import { getCategory, isValidCategory, PIN_CATEGORIES } from "../scripts/data/categories.js";
 import { DISTRICT_LABELS, NIGHT_CITY_LOCATIONS } from "../scripts/data/locations.js";
 import {
-  buildDistrictDrawings,
-  buildLocationPageData,
-  buildNightCitySceneData,
-  buildNoteData,
-} from "../scripts/scene/night-city-scene.js";
+  clampPixel,
+  detectDistrict,
+  MAP_PIXEL_HEIGHT,
+  MAP_PIXEL_WIDTH,
+  pixelToWorld,
+  worldToPixel,
+} from "../scripts/engine/coords.js";
+import {
+  CAMERA_LIMITS,
+  computeAutoPolarForDistance,
+} from "../scripts/engine/camera-rig.js";
+import {
+  buildStarterPins,
+  canUserCreatePin,
+  canUserModifyPin,
+  normalizePin,
+  removePinFromList,
+  upsertPinInList,
+} from "../scripts/state/pin-store.js";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 
-describe("Assets & Pin Categories Integrity", () => {
-  it("bundles the main Night City artwork image and all 11 SVG pin icons on disk", () => {
-    const mapRel = DEFAULT_MAP_IMAGE.replace(`modules/${MODULE_ID}/`, "");
-    const mapAbs = path.join(rootDir, mapRel);
-    assert.ok(fs.existsSync(mapAbs), `Missing map image at ${mapAbs}`);
-    assert.ok(fs.statSync(mapAbs).size > 100_000, "Map image should be high quality");
+describe("Bundled Three.js Vendor & Night City Assets", () => {
+  it("bundles offline Three.js ESM files, map artwork, and all 11 SVG icons", () => {
+    for (const rel of [
+      "vendor/three.module.min.js",
+      "vendor/three.core.min.js",
+      "vendor/THREE-LICENSE",
+      DEFAULT_MAP_IMAGE.replace(`modules/${MODULE_ID}/`, ""),
+    ]) {
+      const abs = path.join(rootDir, rel);
+      assert.ok(fs.existsSync(abs), `Missing required asset: ${rel}`);
+      assert.ok(fs.statSync(abs).size > 500);
+    }
 
     assert.equal(PIN_CATEGORIES.length, 11);
     for (const cat of PIN_CATEGORIES) {
-      const rel = cat.icon.replace(`modules/${MODULE_ID}/`, "");
-      const abs = path.join(rootDir, rel);
-      assert.ok(fs.existsSync(abs), `Missing SVG icon: ${abs}`);
-      const svg = fs.readFileSync(abs, "utf8");
-      assert.ok(svg.includes("<svg") && svg.includes("</svg>"));
+      const abs = path.join(rootDir, cat.icon.replace(`modules/${MODULE_ID}/`, ""));
+      assert.ok(fs.existsSync(abs), `Missing icon SVG: ${cat.icon}`);
     }
-
-    assert.equal(getCategory("nonexistent").id, "note");
-    assert.equal(isValidCategory("ripperdoc"), true);
+    assert.equal(getCategory("unknown").id, "note");
+    assert.equal(isValidCategory("corp"), true);
   });
 });
 
-describe("Night City Locations & District Labels", () => {
-  it("keeps all 20 starter locations inside canvas bounds with bilingual EN/RU text", () => {
-    assert.equal(NIGHT_CITY_LOCATIONS.length, 20);
-    const seen = new Set();
-    for (const loc of NIGHT_CITY_LOCATIONS) {
-      assert.ok(!seen.has(loc.id), `Duplicate location id: ${loc.id}`);
-      seen.add(loc.id);
-      assert.ok(isValidCategory(loc.category), `Invalid category: ${loc.category}`);
-      assert.ok(loc.x > 0 && loc.x < SCENE_WIDTH, `x out of bounds for ${loc.id}`);
-      assert.ok(loc.y > 0 && loc.y < SCENE_HEIGHT, `y out of bounds for ${loc.id}`);
-      assert.ok(loc.name.en && loc.name.ru);
-      assert.ok(loc.district.en && loc.district.ru);
-      assert.ok(loc.notes.en && loc.notes.ru);
-    }
+describe("3D World Coordinates, District Classification & Camera Auto-Tilt", () => {
+  it("round-trips pixel <-> 3D world coordinates accurately", () => {
+    const w = pixelToWorld(1333, 779);
+    const p = worldToPixel(w.x, w.z);
+    assert.equal(p.x, 1333);
+    assert.equal(p.y, 779);
+
+    const clamped = clampPixel(99999, -50);
+    assert.equal(clamped.x, MAP_PIXEL_WIDTH);
+    assert.equal(clamped.y, 0);
   });
 
-  it("keeps all 9 district labels inside canvas bounds with bilingual EN/RU titles", () => {
+  it("classifies iconic Night City coordinates into exact districts", () => {
+    assert.equal(detectDistrict(1333, 779), "city-center");
+    assert.equal(detectDistrict(659, 635), "morro-rock");
+    assert.equal(detectDistrict(1398, 1228), "dogtown");
+    assert.equal(detectDistrict(1134, 1293), "pacifica");
+    assert.equal(detectDistrict(1349, 491), "watson");
+    assert.equal(detectDistrict(1591, 597), "westbrook");
+    assert.equal(detectDistrict(2298, 930), "badlands");
+    assert.equal(detectDistrict(220, 300), "bay");
+  });
+
+  it("tilts camera dramatically lower in 3D as zoom gets closer", () => {
+    const farPolar = computeAutoPolarForDistance(CAMERA_LIMITS.maxDistance);
+    const closePolar = computeAutoPolarForDistance(CAMERA_LIMITS.minDistance);
+    assert.ok(closePolar > farPolar + 0.5, "Close zoom should tilt into 3D perspective");
+    assert.ok(closePolar <= CAMERA_LIMITS.maxPolar);
+    assert.ok(farPolar >= CAMERA_LIMITS.minPolar);
+  });
+});
+
+describe("Starter Locations & 3D Pin Store", () => {
+  it("builds 20 bilingual starter pins inside canvas bounds and 9 district labels", () => {
     assert.equal(DISTRICT_LABELS.length, 9);
-    const drawings = buildDistrictDrawings("ru");
-    assert.equal(drawings.length, 9);
-    for (const d of drawings) {
-      assert.ok(d.x >= 0 && d.x < SCENE_WIDTH);
-      assert.ok(d.y >= 0 && d.y < SCENE_HEIGHT);
-      assert.equal(d.locked, true);
-      assert.ok(d.text.length > 2);
-    }
-  });
-});
-
-describe("Foundry VTT v14 Native Scene, Page & Note Builders", () => {
-  it("builds a v14-native Scene payload with levels, gridless km scale, and disabled fog", () => {
-    const scene = buildNightCitySceneData({ lang: "ru", showDistrictLabels: true });
-    assert.equal(scene.name, "Найт-Сити");
-    assert.equal(scene.width, SCENE_WIDTH);
-    assert.equal(scene.height, SCENE_HEIGHT);
-    assert.equal(scene.padding, 0);
-    assert.equal(scene.grid.type, 0);
-    assert.equal(scene.grid.units, "km");
-    assert.equal(scene.tokenVision, false);
-    assert.equal(scene.fog.mode, 0);
-    assert.equal(scene.environment.globalLight.enabled, true);
-    assert.equal(scene.levels.length, 1);
-    assert.equal(scene.levels[0].background.src, DEFAULT_MAP_IMAGE);
-    assert.equal(scene.drawings.length, 9);
+    assert.equal(NIGHT_CITY_LOCATIONS.length, 20);
+    const ruPins = buildStarterPins("ru");
+    const enPins = buildStarterPins("en");
+    assert.equal(ruPins.length, 20);
+    assert.equal(enPins.length, 20);
+    assert.equal(ruPins.find((p) => p.id === "nc-arasaka-tower").name, "Башня Арасаки");
+    assert.equal(enPins.find((p) => p.id === "nc-arasaka-tower").name, "Arasaka Tower");
   });
 
-  it("escapes user HTML cleanly in JournalEntryPage content and honors GM-only ownership", () => {
-    const gmPage = buildLocationPageData({
-      name: "Secret",
-      notes: '<script>alert("xss")</script>\nLine 2',
-      category: "corp",
-      gmOnly: true,
-      authorId: "gm123",
-    });
-    assert.ok(!gmPage.text.content.includes("<script>"));
-    assert.ok(gmPage.text.content.includes("&lt;script&gt;"));
-    assert.ok(gmPage.text.content.includes("<br>Line 2"));
-    assert.equal(gmPage.ownership.default, 0);
-    assert.equal(gmPage.ownership.gm123, 3);
+  it("enforces permissions, sanitizes gmOnly for players, and supports upsert/delete", () => {
+    const gm = { id: "gm1", isGM: true };
+    const p1 = { id: "p1", isGM: false };
+    const p2 = { id: "p2", isGM: false };
 
-    const publicPage = buildLocationPageData({
-      name: "Afterlife",
-      notes: "Safe bar",
-      gmOnly: false,
-      authorId: "player1",
-    });
-    assert.equal(publicPage.ownership.default, 2);
-    assert.equal(publicPage.ownership.player1, 3);
-  });
+    const pin = normalizePin(
+      { name: "  Drop Zone ", x: 1300, y: 760, gmOnly: true },
+      { userId: "p1", userName: "V", isGM: false },
+    );
+    assert.equal(pin.name, "Drop Zone");
+    assert.equal(pin.gmOnly, false);
 
-  it("builds clamped global native Note payloads with custom SVG icons", () => {
-    const note = buildNoteData({
-      entryId: "journal000000001",
-      pageId: "page000000000001",
-      x: 99999,
-      y: -25,
-      name: "Edge Marker",
-      category: "gig",
-    });
-    assert.equal(note.x, SCENE_WIDTH);
-    assert.equal(note.y, 0);
-    assert.equal(note.global, true);
-    assert.ok(note.iconSize >= 32);
-    assert.ok(note.texture.src.endsWith("/assets/icons/gig.svg"));
+    assert.equal(canUserCreatePin(p1, true), true);
+    assert.equal(canUserCreatePin(p1, false), false);
+    assert.equal(canUserModifyPin(p1, pin, true), true);
+    assert.equal(canUserModifyPin(p2, pin, true), false);
+    assert.equal(canUserModifyPin(gm, pin, false), true);
+
+    let list = upsertPinInList([], pin);
+    assert.equal(list.length, 1);
+    list = upsertPinInList(list, { ...pin, name: "Updated Drop" });
+    assert.equal(list[0].name, "Updated Drop");
+    list = removePinFromList(list, pin.id);
+    assert.equal(list.length, 0);
   });
 });

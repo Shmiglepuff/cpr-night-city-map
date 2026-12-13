@@ -1,7 +1,7 @@
 {
   "name": "cpr-night-city-map",
-  "version": "2.0.0",
-  "description": "Native Foundry VTT v14 Canvas Night City Map & Custom Map Notes module for Cyberpunk RED",
+  "version": "3.0.0",
+  "description": "Real-time Three.js 3D Night City Interactive Map module for Cyberpunk RED in Foundry VTT v14",
   "type": "module",
   "license": "MIT",
   "repository": {

@@ -1,21 +1,22 @@
 /**
- * Entrypoint for `cpr-night-city-map` v2.0.0 — Native Foundry VTT v14 Canvas
- * Night City Interactive Map with bespoke cartographic art & native Map Notes.
+ * Entrypoint for `cpr-night-city-map` v3.0.0 — Real-Time 3D WebGL2 Night City
+ * Interactive Map built with Three.js for Foundry VTT v14.
  */
 
 import { MODULE_ID } from "./data/constants.js";
 import { registerModuleSettings } from "./settings.js";
 import { registerKeybindings, registerUiHooks } from "./hooks.js";
 import {
-  ensureNightCityMap,
-  findNightCityJournal,
-  findNightCityScene,
-  openNightCityScene,
-  seedStarterLocations,
-  toggleNightCityScene,
-} from "./scene/night-city-scene.js";
-import { createNativePin, startPinPlacement } from "./scene/pin-creator.js";
-import { registerSocketListener } from "./scene/socket-sync.js";
+  ensureStarterPinsSeeded,
+  getStoredPins,
+} from "./state/pin-store.js";
+import {
+  broadcastPing,
+  deletePin,
+  registerSocketListener,
+  savePin,
+} from "./state/socket-sync.js";
+import nightCityOverlay from "./ui/map-overlay.js";
 import { syncTopBarDock } from "./ui/top-bar.js";
 
 Hooks.once("init", () => {
@@ -26,28 +27,20 @@ Hooks.once("init", () => {
   const mod = game.modules.get(MODULE_ID);
   if (mod) {
     mod.api = Object.freeze({
-      open: () => openNightCityScene(),
-      toggle: () => toggleNightCityScene(),
-      placePin: () => startPinPlacement(),
-      createPin: (pin) => createNativePin(pin),
-      getScene: () => findNightCityScene(),
-      getJournal: () => findNightCityJournal(),
-      ensureMap: (opts) => ensureNightCityMap(opts),
-      restoreLandmarks: async () => {
-        const { scene, journal } = await ensureNightCityMap({
-          seedMissingPins: false,
-        });
-        if (!scene || !journal) return 0;
-        return seedStarterLocations(scene, journal);
-      },
+      open: (opts) => nightCityOverlay.open(opts),
+      close: () => nightCityOverlay.close(),
+      toggle: () => nightCityOverlay.toggle(),
+      focusPin: (pinId) => nightCityOverlay.open({ focusPinId: pinId }),
+      getPins: () => getStoredPins(),
+      savePin: (pin) => savePin(pin),
+      deletePin: (pinId) => deletePin(pinId),
+      ping: (payload) => broadcastPing(payload),
     });
   }
 });
 
 Hooks.once("ready", async () => {
   registerSocketListener();
-  if (game.users.activeGM === game.user) {
-    await ensureNightCityMap({ seedMissingPins: true });
-  }
+  await ensureStarterPinsSeeded();
   syncTopBarDock();
 });

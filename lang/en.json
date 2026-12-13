@@ -1,16 +1,19 @@
 {
   "CPR_NCM": {
     "controls": {
-      "openMap": "Night City Map",
-      "backToScene": "Back to Scene",
-      "topBarTooltip": "Switch to the Night City map scene or return to your previous scene (Shift+M)",
+      "openMap": "Night City 3D Map",
+      "topBarTooltip": "Open or close the interactive 3D Night City Map (Shift+M)",
       "addPin": "+ Pin",
-      "cancelPin": "Cancel",
-      "addPinTooltip": "Click anywhere on the Night City map to drop a new marker"
+      "angleHint": "Toggle 3D angled skyline and 2D overhead view",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "reset": "Reset camera (R)",
+      "close": "Close (Esc)",
+      "hint": "Left-Drag: Pan · Right-Drag: Orbit & Tilt 3D · Wheel: Deep Zoom · Shift+Click: New Pin · Alt+Click: 3D Ping · R: Reset"
     },
     "keybinding": {
-      "toggleName": "Toggle Night City Map",
-      "toggleHint": "Switch directly to the Night City scene on the canvas or return to your previous scene."
+      "toggleName": "Toggle 3D Night City Map",
+      "toggleHint": "Open or close the interactive 3D WebGL Night City Map."
     },
     "category": {
       "fixer": "Fixer",
@@ -25,39 +28,48 @@
       "landmark": "Landmark",
       "note": "Custom Note"
     },
+    "action": {
+      "ping": "3D Ping",
+      "openDoc": "Open Sheet",
+      "move": "Move",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
     "dialog": {
-      "title": "New Night City Marker",
+      "title": "New 3D Night City Marker",
+      "editTitle": "Edit 3D Marker",
       "name": "Marker Name",
       "namePlaceholder": "e.g. Afterlife, Arasaka Warehouse...",
-      "category": "Icon / Category",
+      "category": "Category",
       "notes": "Notes",
       "notesPlaceholder": "Contacts, intel, security details...",
+      "linkedUuid": "Linked Foundry UUID (optional)",
       "gmOnly": "GM Only (hidden from players)",
-      "create": "Place Marker"
+      "create": "Place Marker",
+      "save": "Save Changes",
+      "deleteTitle": "Delete Marker",
+      "deleteBody": "Delete marker <strong>{name}</strong> from Night City 3D Map?"
     },
     "toast": {
-      "clickToPlace": "Click anywhere on the Night City map to place your marker (Right-Click or Esc to cancel).",
-      "pinCreated": "Marker \"{name}\" placed on Night City Map.",
-      "noPermission": "Players are not allowed to place markers on the Night City Map.",
-      "noActiveGm": "A GM must be connected to save a player marker.",
-      "sceneNotReady": "Ask the GM to join the world once so the Night City scene can be initialized."
+      "clickToPlace": "Click anywhere in 3D Night City to place a new marker (Esc to cancel).",
+      "clickToMove": "Click a new 3D location on the map for \"{name}\" (Esc to cancel).",
+      "remotePing": "{user} pinged \"{label}\" on the 3D Night City Map.",
+      "linkNotFound": "Linked Foundry document was not found in this world.",
+      "noPermission": "You do not have permission to edit this marker.",
+      "noActiveGm": "A GM must be connected to save player markers."
     },
     "settings": {
       "allowPlayerPins": {
         "name": "Allow Players to Place Markers",
-        "hint": "Let players drop custom markers on the Night City map using the + Pin button."
-      },
-      "showDistrictLabels": {
-        "name": "Show District Name Labels",
-        "hint": "Display subtle district titles on the Night City map scene."
+        "hint": "Let players place, move, and edit their own 3D markers on Night City."
       },
       "customMapImage": {
-        "name": "Custom Night City Map Image",
-        "hint": "Optional custom map artwork replacing the bundled Night City map background."
+        "name": "Custom Ground Map Texture",
+        "hint": "Optional custom map texture under the 3D Night City skyline."
       },
       "showTopBarButton": {
         "name": "Show Top-Bar Map Button",
-        "hint": "Display the quick-switch Night City Map button centered at the top of the screen."
+        "hint": "Dock the Night City 3D Map button at the top center of the Foundry screen."
       }
     }
   }

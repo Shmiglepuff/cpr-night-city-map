@@ -1,5 +1,5 @@
 /**
- * Packages the Foundry VTT v14 module into `release/module.json` and
+ * Packages the Foundry VTT v14 3D module into `release/module.json` and
  * `release/cpr-night-city-map.zip` with `module.json` at the archive root.
  */
 
@@ -40,11 +40,13 @@ const includePaths = [
   "assets",
   "lang",
   "styles",
+  "vendor",
   "scripts/main.js",
   "scripts/hooks.js",
   "scripts/settings.js",
   "scripts/data",
-  "scripts/scene",
+  "scripts/engine",
+  "scripts/state",
   "scripts/ui",
 ];
 

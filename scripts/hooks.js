@@ -1,19 +1,11 @@
 /**
- * Foundry VTT v14 lifecycle, Scene Controls, and keybinding hooks.
+ * Foundry VTT v14 UI hooks & `Shift + M` keybinding for the 3D Night City Map.
  */
 
 import { MODULE_ID } from "./data/constants.js";
-import {
-  ensureNotesDisplayEnabled,
-  isViewingNightCity,
-  toggleNightCityScene,
-} from "./scene/night-city-scene.js";
-import { cancelPinPlacement, startPinPlacement } from "./scene/pin-creator.js";
+import nightCityOverlay from "./ui/map-overlay.js";
 import { syncTopBarDock } from "./ui/top-bar.js";
 
-/**
- * Register the `Shift + M` keybinding to jump straight to Night City and back.
- */
 export function registerKeybindings() {
   game.keybindings.register(MODULE_ID, "toggleNightCityMap", {
     name: "CPR_NCM.keybinding.toggleName",
@@ -25,17 +17,13 @@ export function registerKeybindings() {
       },
     ],
     onDown: () => {
-      cancelPinPlacement();
-      toggleNightCityScene();
+      nightCityOverlay.toggle();
       return true;
     },
     precedence: CONST.KEYBINDING_PRECEDENCE.NORMAL,
   });
 }
 
-/**
- * Attach Foundry v14 UI and canvas lifecycle hooks.
- */
 export function registerUiHooks() {
   Hooks.on("ready", () => {
     syncTopBarDock();
@@ -45,46 +33,20 @@ export function registerUiHooks() {
     syncTopBarDock();
   });
 
-  Hooks.on("canvasReady", async () => {
-    cancelPinPlacement();
-    if (isViewingNightCity()) {
-      await ensureNotesDisplayEnabled();
-    }
-    syncTopBarDock();
-  });
-
   Hooks.on("getSceneControlButtons", (controls) => {
     if (!controls || typeof controls !== "object") return;
-
-    const openTool = {
+    const tool = {
       name: "night-city-map",
       order: 99,
       title: "CPR_NCM.controls.openMap",
-      icon: "fa-solid fa-map-location-dot",
+      icon: "fa-solid fa-cube",
       button: true,
       visible: true,
       onChange: () => {
-        toggleNightCityScene();
+        nightCityOverlay.toggle();
       },
     };
-
-    if (controls.tokens?.tools) {
-      controls.tokens.tools["night-city-map"] = { ...openTool };
-    }
-
-    if (controls.notes?.tools) {
-      controls.notes.tools["night-city-map"] = { ...openTool };
-      controls.notes.tools["night-city-add-pin"] = {
-        name: "night-city-add-pin",
-        order: 100,
-        title: "CPR_NCM.controls.addPin",
-        icon: "fa-solid fa-location-dot",
-        button: true,
-        visible: true,
-        onChange: () => {
-          startPinPlacement();
-        },
-      };
-    }
+    if (controls.tokens?.tools) controls.tokens.tools["night-city-map"] = { ...tool };
+    if (controls.notes?.tools) controls.notes.tools["night-city-map"] = { ...tool };
   });
 }
