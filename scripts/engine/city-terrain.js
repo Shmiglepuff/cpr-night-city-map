@@ -1,13 +1,11 @@
 /**
  * Official CDPR Cyberpunk 2077 Promo-Map 3D Diorama Ground & Terrain Renderer:
- * - Deep velvety midnight-slate Del Coronado Bay & canals (`#101b26`) with subtle
- *   tactical micro-dot water shimmer.
- * - Brilliant electric Cyberpunk Yellow (`#fcee0a` / `#ffe94a`) illuminated
- *   expressways, cloverleafs, arterial avenues, and winding desert highways
- *   extracted at razor-sharp 4K resolution from `assets/night-city-map.jpg`.
- * - Sculpted 3D Badlands & North Oak mountain ridges (`y = 0..7.2`) wrapped in
- *   crisp glowing cobalt-indigo topographic wireframe mesh lines (`#2f56a6`),
- *   matching the iconic CDPR Night City collector's diorama map!
+ * - Deep velvety midnight-slate Del Coronado Bay & canals (`#0f1a24`).
+ * - Brilliant electric Cyberpunk Yellow (`#fcee0a`) illuminated expressways,
+ *   cloverleafs, bridges, and smooth desert highways extracted at 4K sharpness.
+ * - Organic, smoothly-transitioned 3D Badlands & North Oak rolling mountain
+ *   ridges wrapped in an understated, ultra-fine dark cobalt-indigo topographic
+ *   mesh (ZERO straight cliff walls, ZERO road zig-zags, ZERO coarse blue triangles!).
  */
 
 import {
@@ -42,23 +40,71 @@ function valueNoise2D(x, z) {
 
 function fbmMountain(x, z) {
   let v = 0;
-  let amp = 0.52;
-  let freq = 0.055;
+  let amp = 0.54;
+  let freq = 0.048;
   for (let i = 0; i < 4; i += 1) {
     v += amp * valueNoise2D(x * freq, z * freq);
-    freq *= 2.08;
-    amp *= 0.48;
+    freq *= 2.02;
+    amp *= 0.46;
   }
   return v;
+}
+
+/**
+ * Separable box blur on a 2D float grid for silky organic foothill transitions
+ * with zero straight-line cliff cutoffs.
+ */
+function smoothGrid(grid, cols, rows, passes = 4) {
+  const tmp = new Float32Array(grid.length);
+  for (let p = 0; p < passes; p += 1) {
+    // Horizontal pass
+    for (let r = 0; r < rows; r += 1) {
+      const rowOff = r * cols;
+      for (let c = 0; c < cols; c += 1) {
+        const c0 = Math.max(0, c - 2);
+        const c1 = Math.max(0, c - 1);
+        const c2 = Math.min(cols - 1, c + 1);
+        const c3 = Math.min(cols - 1, c + 2);
+        tmp[rowOff + c] =
+          (grid[rowOff + c0] +
+            grid[rowOff + c1] * 2 +
+            grid[rowOff + c] * 3 +
+            grid[rowOff + c2] * 2 +
+            grid[rowOff + c3]) /
+          9;
+      }
+    }
+    // Vertical pass
+    for (let r = 0; r < rows; r += 1) {
+      const r0 = Math.max(0, r - 2) * cols;
+      const r1 = Math.max(0, r - 1) * cols;
+      const rM = r * cols;
+      const r2 = Math.min(rows - 1, r + 1) * cols;
+      const r3 = Math.min(rows - 1, r + 2) * cols;
+      for (let c = 0; c < cols; c += 1) {
+        grid[rM + c] =
+          (tmp[r0 + c] +
+            tmp[r1 + c] * 2 +
+            tmp[rM + c] * 3 +
+            tmp[r2 + c] * 2 +
+            tmp[r3 + c]) /
+          9;
+      }
+    }
+  }
 }
 
 const DIORAMA_TERRAIN_VERTEX = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vWorldPos;
   varying vec3 vNormal;
+  varying float vHillMask;
+
+  attribute float aHillMask;
 
   void main() {
     vUv = uv;
+    vHillMask = aHillMask;
     vNormal = normalize(mat3(modelMatrix) * normal);
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vWorldPos = wp.xyz;
@@ -75,6 +121,7 @@ const DIORAMA_TERRAIN_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vWorldPos;
   varying vec3 vNormal;
+  varying float vHillMask;
 
   void main() {
     vec3 src = texture2D(uMap, vUv).rgb;
@@ -85,15 +132,14 @@ const DIORAMA_TERRAIN_FRAGMENT = /* glsl */ `
     vec3 col;
 
     if (uMode > 0.5) {
-      // Optional true-color 4K Satellite / Tactical mode via layer switcher
       col = src;
     } else {
       // === OFFICIAL CDPR CYBERPUNK 2077 3D DIORAMA PALETTE ===
       float warmth = clamp((src.r - src.b) * 2.6, 0.0, 1.0);
       float sat = max(max(src.r, src.g), src.b) - min(min(src.r, src.g), src.b);
 
-      // Classify water vs flat urban deck vs Badlands wireframe mountain relief
-      float isHill = smoothstep(0.12, 0.85, vWorldPos.y);
+      // Smooth organic transition from urban floor to rolling Badlands mountain hills
+      float isHill = smoothstep(0.06, 0.72, vHillMask);
       float isWater = (1.0 - isHill) * (1.0 - smoothstep(0.025, 0.085, lum)) * (1.0 - smoothstep(0.04, 0.14, warmth));
       float isLand = (1.0 - isWater) * (1.0 - isHill);
 
@@ -101,17 +147,16 @@ const DIORAMA_TERRAIN_FRAGMENT = /* glsl */ `
       vec3 bayCol = vec3(0.013, 0.028, 0.044);
       vec2 dotUv = fract(vWorldPos.xz * 0.85) - 0.5;
       float microDot = 1.0 - smoothstep(0.04, 0.095, length(dotUv));
-      bayCol += vec3(0.008, 0.024, 0.038) * microDot * 0.36;
+      bayCol += vec3(0.008, 0.024, 0.038) * microDot * 0.34;
 
       // 2. Dark obsidian-teal urban ground with crisp luminous cyan block footprints
       vec3 urbanBase = vec3(0.008, 0.020, 0.032);
       float blockMask = smoothstep(0.04, 0.24, lum) * (1.0 - smoothstep(0.16, 0.42, warmth));
       vec3 urbanCol = mix(urbanBase, vec3(0.024, 0.155, 0.175), blockMask * 0.85);
-      // Highlight concrete docks, runways & piers softly in crisp luminous pale teal
       float lightGrey = smoothstep(0.16, 0.42, lum) * (1.0 - smoothstep(0.04, 0.14, sat));
       urbanCol += vec3(0.055, 0.25, 0.27) * lightGrey * 0.72;
 
-      // 3. Brilliant glowing Cyberpunk Electric Yellow expressways (kept off Morro Rock tarmac!)
+      // 3. Brilliant glowing Cyberpunk Electric Yellow expressways (kept off Morro Rock tarmac)
       float notMorro = smoothstep(-44.0, -34.0, vWorldPos.x);
       float yellowRoad = smoothstep(0.07, 0.28, warmth) * smoothstep(0.05, 0.24, lum) * notMorro;
       float whiteHwy = smoothstep(0.24, 0.48, lum) * (1.0 - smoothstep(0.08, 0.22, sat)) * isLand * notMorro;
@@ -119,29 +164,36 @@ const DIORAMA_TERRAIN_FRAGMENT = /* glsl */ `
       vec3 cyberYellow = vec3(1.18, 0.98, 0.11);
       vec3 cyberGoldHalo = vec3(0.75, 0.58, 0.04);
 
-      // 4. Moody Sculpted 3D Badlands & North Oak Indigo Wireframe Mountain Terrain!
+      // 4. Moody, Atmospheric Dark-Indigo Rolling Badlands Mountains (CDPR Promo Style!)
       vec3 sunDir = normalize(vec3(-0.55, 0.72, 0.42));
       float hillDiff = clamp(dot(N, sunDir) * 0.5 + 0.5, 0.0, 1.0);
-      vec3 hillCol = mix(vec3(0.006, 0.011, 0.024), vec3(0.015, 0.028, 0.058), hillDiff);
+      float ridgeLift = smoothstep(0.2, 4.8, vWorldPos.y);
+      vec3 hillCol = mix(vec3(0.007, 0.014, 0.028), vec3(0.016, 0.030, 0.062), hillDiff * (0.4 + 0.6 * ridgeLift));
 
-      // Crisp understated deep cobalt-indigo wireframe mountain mesh (matching CDPR promo art!)
-      vec2 wireUv = vWorldPos.xz * 0.55;
-      vec2 wireCell = abs(fract(wireUv - 0.5) - 0.5) / max(fwidth(wireUv), vec2(0.0005));
-      float wireGrid = 1.0 - min(min(wireCell.x, wireCell.y), 1.0);
-      float diagVal = (vWorldPos.x + vWorldPos.z) * 0.55;
-      float diagLine = 1.0 - clamp(abs(fract(diagVal - 0.5) - 0.5) / max(fwidth(diagVal), vec2(0.0005).x), 0.0, 1.0);
-      float wireMask = clamp(wireGrid * 0.8 + diagLine * 0.32, 0.0, 1.0);
-      hillCol += vec3(0.036, 0.095, 0.28) * wireMask * (0.35 + 0.65 * hillDiff);
+      // Ultra-fine subtle orthogonal topographic micro-mesh glowing gently on ridges (NO coarse blue triangles!)
+      vec2 fineUv = vWorldPos.xz * 1.55;
+      vec2 fineCell = abs(fract(fineUv - 0.5) - 0.5) / max(fwidth(fineUv), vec2(0.0005));
+      float fineGrid = 1.0 - min(min(fineCell.x, fineCell.y), 1.0);
 
-      // Glowing electric-yellow desert highways winding cleanly across the dark wireframe hills!
-      float desertRoad = smoothstep(0.13, 0.30, lum) * isHill;
-      hillCol = mix(hillCol, cyberYellow * 0.92, clamp(desertRoad * 1.1, 0.0, 1.0));
+      // Delicate elevation contour veins tracing the organic mountain ridges
+      float contourPhase = abs(fract(vWorldPos.y * 1.35) - 0.5) / max(fwidth(vWorldPos.y * 1.35), 0.001);
+      float contourLine = 1.0 - clamp(contourPhase, 0.0, 1.0);
 
-      // Combine Bay + Urban + Wireframe Mountains cleanly
+      float slopeGlow = smoothstep(0.02, 0.24, 1.0 - N.y);
+      float meshFade = smoothstep(0.10, 0.65, vHillMask) * (0.30 + 0.70 * ridgeLift + 0.35 * slopeGlow);
+      hillCol += vec3(0.018, 0.048, 0.135) * fineGrid * meshFade;
+      hillCol += vec3(0.028, 0.075, 0.195) * contourLine * meshFade * 0.75;
+
+      // Smooth glowing electric-yellow desert highways draped seamlessly over the rolling hills!
+      float desertRoad = smoothstep(0.15, 0.34, lum) * isHill;
+      hillCol += cyberGoldHalo * smoothstep(0.08, 0.32, desertRoad) * 0.35;
+      hillCol = mix(hillCol, cyberYellow * 0.96, smoothstep(0.28, 0.72, desertRoad));
+
+      // Blend Bay, City & Rolling Mountains smoothly
       col = mix(urbanCol, bayCol, isWater);
       col = mix(col, hillCol, isHill);
 
-      // Paint glowing electric-yellow arterial roads & halo right across the city!
+      // Paint glowing electric-yellow city highways cleanly on flat urban basin
       col += cyberGoldHalo * smoothstep(0.08, 0.45, roadStrength) * (1.0 - isHill) * 0.45;
       col = mix(col, cyberYellow, smoothstep(0.24, 0.72, roadStrength) * (1.0 - isHill));
 
@@ -165,7 +217,8 @@ const DIORAMA_TERRAIN_FRAGMENT = /* glsl */ `
 `;
 
 /**
- * Build the CDPR Night City 3D Diorama ground + sculpted wireframe Badlands mountain mesh.
+ * Build the CDPR Night City 3D Diorama ground + organically smoothed Badlands
+ * rolling mountain terrain (zero straight cutoff walls, zero jagged road cuts).
  */
 export function buildNightCityTerrain(THREE, mapTexture, mapImage = null) {
   const segX = 224;
@@ -176,7 +229,7 @@ export function buildNightCityTerrain(THREE, mapTexture, mapImage = null) {
   const geom = new THREE.PlaneGeometry(WORLD_WIDTH, WORLD_HEIGHT, segX, segZ);
   geom.rotateX(-Math.PI / 2);
 
-  // Sample pixels if available so Badlands & North Oak mountains rise strictly outside the flat urban basin
+  // Sample pixels so mountains organically stay strictly outside Night City's actual urban rim
   let imgData = null;
   const sampleW = 280;
   const sampleH = 158;
@@ -189,11 +242,20 @@ export function buildNightCityTerrain(THREE, mapTexture, mapImage = null) {
     imgData = ctx.getImageData(0, 0, sampleW, sampleH).data;
   }
 
-  const posAttr = geom.attributes.position;
+  // Step 1: Build an organic curved Badlands mask (NO hard straight X cutoff line!)
+  const hillMask = new Float32Array(cols * rows);
   for (let r = 0; r < rows; r += 1) {
     const v = r / segZ;
     const py = v * MAP_PIXEL_HEIGHT;
     const sy = Math.min(sampleH - 1, Math.max(0, Math.floor(v * sampleH)));
+
+    // Organic curved eastern urban rim contour following Watson -> North Oak -> Santo Domingo -> Badlands
+    const urbanRimX =
+      py < 420
+        ? 1580 + (py / 420) * 160
+        : py < 860
+          ? 1740 + ((py - 420) / 440) * 200
+          : 1940 + ((py - 860) / 652) * 180;
 
     for (let c = 0; c < cols; c += 1) {
       const u = c / segX;
@@ -201,41 +263,73 @@ export function buildNightCityTerrain(THREE, mapTexture, mapImage = null) {
       const sx = Math.min(sampleW - 1, Math.max(0, Math.floor(u * sampleW)));
       const idx = r * cols + c;
 
-      const district = detectDistrict(px, py);
-      let h = 0;
-
-      // Sculpt dramatic CDPR wireframe mountain ridges across North Oak & eastern Badlands!
-      const isEastMountains =
-        (district === "badlands" && px > 1780) ||
-        (px > 1680 && py < 540) ||
-        (px > 1880 && py < 900);
-
-      if (isEastMountains) {
-        let isRoad = false;
-        if (imgData) {
-          const pIdx = (sy * sampleW + sx) * 4;
-          const lum = (imgData[pIdx] + imgData[pIdx + 1] + imgData[pIdx + 2]) / 3;
-          if (lum > 76) isRoad = true;
-        }
-        const world = pixelToWorld(px, py);
-        const eastRamp = Math.max(0, Math.min(1, (px - 1680) / 300));
-        const northBonus = py < 520 ? Math.max(0, Math.min(1, (520 - py) / 360)) * 0.55 : 0;
-        // Keep southern Badlands solar flats flat so glowing turquoise solar mosaic sits cleanly!
-        const southFlat = py > 1060 && px > 1950 ? 0.15 : 1.0;
-        const borderFade =
-          Math.min(1, (1 - u) / 0.07) *
-          Math.min(1, Math.min(v, 1 - v) / 0.07);
-
-        const ridge = fbmMountain(world.x, world.z);
-        const mountainH =
-          Math.pow(Math.max(0, ridge - 0.14), 1.25) * 11.5 * (eastRamp + northBonus) * southFlat * borderFade;
-        h = isRoad ? mountainH * 0.35 : mountainH;
+      if (px <= urbanRimX) {
+        hillMask[idx] = 0;
+        continue;
       }
 
-      posAttr.setY(idx, h);
+      // Skip bright dense urban blocks near the transition rim so city stays 100% flat
+      let isUrbanRimBlock = false;
+      if (imgData && px < urbanRimX + 190) {
+        const pIdx = (sy * sampleW + sx) * 4;
+        const lum = (imgData[pIdx] + imgData[pIdx + 1] + imgData[pIdx + 2]) / 3;
+        if (lum > 72) isUrbanRimBlock = true;
+      }
+      if (isUrbanRimBlock) {
+        hillMask[idx] = 0;
+        continue;
+      }
+
+      const district = detectDistrict(px, py);
+      if (district === "bay" || district === "morro-rock" || district === "city-center") {
+        hillMask[idx] = 0;
+        continue;
+      }
+
+      // Keep southeastern Biotechnica solar flat gently low so glowing panels sit clean
+      const distSolar = Math.hypot(px - 2165, py - 1185);
+      const solarFlat = Math.max(0, Math.min(1, (distSolar - 120) / 140));
+      const ramp = Math.max(0, Math.min(1, (px - urbanRimX) / 220));
+      hillMask[idx] = ramp * solarFlat;
     }
   }
+
+  // Step 2: Wide multi-pass Gaussian-like smoothing eliminates ALL harsh walls & straight seams!
+  smoothGrid(hillMask, cols, rows, 6);
+
+  // Step 3: Compute gentle, silky rolling mountain heights modulated by smooth `hillMask`
+  const heights = new Float32Array(cols * rows);
+  for (let r = 0; r < rows; r += 1) {
+    const v = r / segZ;
+    const py = v * MAP_PIXEL_HEIGHT;
+    for (let c = 0; c < cols; c += 1) {
+      const u = c / segX;
+      const px = u * MAP_PIXEL_WIDTH;
+      const idx = r * cols + c;
+      const m = hillMask[idx];
+      if (m <= 0.002) {
+        heights[idx] = 0;
+        continue;
+      }
+      const world = pixelToWorld(px, py);
+      const borderFade =
+        Math.min(1, (1 - u) / 0.08) *
+        Math.min(1, Math.min(v, 1 - v) / 0.08);
+      const ridge = fbmMountain(world.x, world.z);
+      // Graceful rolling heights (0..5.4 units) — dramatic silhouettes without jagged walls!
+      heights[idx] = Math.pow(Math.max(0, ridge - 0.12), 1.35) * 6.8 * m * borderFade;
+    }
+  }
+
+  // Smooth the final heightfield so highways flow effortlessly over rolling hills with zero tearing!
+  smoothGrid(heights, cols, rows, 3);
+
+  const posAttr = geom.attributes.position;
+  for (let i = 0; i < posAttr.count; i += 1) {
+    posAttr.setY(i, heights[i]);
+  }
   posAttr.needsUpdate = true;
+  geom.setAttribute("aHillMask", new THREE.BufferAttribute(hillMask, 1));
   geom.computeVertexNormals();
 
   const uniforms = {
