@@ -334,24 +334,27 @@ function createFlatIconTexture(THREE, categoryId, colorHex, isSelected) {
 }
 
 /**
- * Create an iconic CDPR Cyberpunk 2077 crimson/obsidian chamfered label pill
- * (just like the sharp red `V's apartment` callout tag on the promo map!).
+ * Create a high-DPI, large-font Cyberpunk 2077 hover callout pill
+ * shown strictly when the cursor hovers over a marker icon.
  */
-function createMinimalLabelTexture(THREE, title, _colorHex, isSelected) {
+function createMinimalLabelTexture(THREE, title, colorHex, isSelected) {
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 76;
+  canvas.width = 1024;
+  canvas.height = 136;
   const ctx = canvas.getContext("2d");
 
-  const text = String(title || "Marker").slice(0, 32).toUpperCase();
-  ctx.font = '700 24px "Tektur", "Segoe UI", sans-serif';
+  const text = String(title || "Marker").slice(0, 38).toUpperCase();
+  ctx.font = '800 50px "Tektur", "Segoe UI", sans-serif';
   const metrics = ctx.measureText(text);
-  const pillW = Math.min(492, Math.max(150, metrics.width + 44));
-  const pillH = 48;
-  const x0 = (512 - pillW) / 2;
-  const y0 = (76 - pillH) / 2;
-  const cut = 11;
+  const pillW = Math.min(984, Math.max(260, metrics.width + 92));
+  const pillH = 92;
+  const x0 = (1024 - pillW) / 2;
+  const y0 = (136 - pillH) / 2;
+  const cut = 20;
 
+  ctx.save();
+  ctx.shadowColor = "rgba(4, 10, 18, 0.9)";
+  ctx.shadowBlur = 18;
   ctx.beginPath();
   ctx.moveTo(x0, y0);
   ctx.lineTo(x0 + pillW, y0);
@@ -360,16 +363,29 @@ function createMinimalLabelTexture(THREE, title, _colorHex, isSelected) {
   ctx.lineTo(x0, y0 + pillH);
   ctx.closePath();
 
-  ctx.fillStyle = isSelected ? "#ff2844" : "rgba(10, 22, 32, 0.92)";
+  ctx.fillStyle = isSelected ? "#ff2844" : "rgba(7, 16, 26, 0.95)";
   ctx.fill();
-  ctx.lineWidth = 2.4;
-  ctx.strokeStyle = isSelected ? "#fcee0a" : "#ff2844";
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x0 + pillW, y0);
+  ctx.lineTo(x0 + pillW, y0 + pillH - cut);
+  ctx.lineTo(x0 + pillW - cut, y0 + pillH);
+  ctx.lineTo(x0, y0 + pillH);
+  ctx.closePath();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = isSelected ? "#fcee0a" : (colorHex || "#ff2844");
   ctx.stroke();
+
+  // Sharp left vertical accent stripe matching marker color
+  ctx.fillStyle = isSelected ? "#fcee0a" : (colorHex || "#ff2844");
+  ctx.fillRect(x0, y0, 10, pillH);
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = isSelected ? "#ffffff" : "#f4fbff";
-  ctx.fillText(text, 256, 39, pillW - 22);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(text, 512 + 4, 70, pillW - 44);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -506,6 +522,7 @@ export class Pins3DLayer {
     this._pings = [];
     this._disposables = [];
     this._iconCache = new Map();
+    this._labelCache = new Map();
     this._hoveredId = null;
     this._bypassLod = false;
   }
@@ -516,6 +533,30 @@ export class Pins3DLayer {
     const tex = createFlatIconTexture(this.THREE, categoryId, colorHex, isSelected);
     this._iconCache.set(key, tex);
     return tex;
+  }
+
+  #ensureLabelSprite(entry) {
+    if (entry.labelSprite) return entry.labelSprite;
+    const { THREE } = this;
+    const key = `${entry.name}|${entry.colorHex}|${entry.isSelected ? 1 : 0}`;
+    let tex = this._labelCache.get(key);
+    if (!tex) {
+      tex = createMinimalLabelTexture(THREE, entry.name, entry.colorHex, entry.isSelected);
+      this._labelCache.set(key, tex);
+    }
+    const labelMat = new THREE.SpriteMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 0.98,
+      depthTest: false,
+    });
+    const labelSprite = new THREE.Sprite(labelMat);
+    labelSprite.visible = false;
+    labelSprite.renderOrder = 65;
+    entry.root.add(labelSprite);
+    this._disposables.push(labelMat);
+    entry.labelSprite = labelSprite;
+    return labelSprite;
   }
 
   /**
@@ -560,28 +601,17 @@ export class Pins3DLayer {
       iconSprite.userData.pinId = pin.id;
       root.add(iconSprite);
 
-      const labelTex = createMinimalLabelTexture(THREE, pin.name, colorHex, isSelected);
-      const labelMat = new THREE.SpriteMaterial({
-        map: labelTex,
-        transparent: true,
-        opacity: 0.95,
-        depthTest: false,
-      });
-      const labelSprite = new THREE.Sprite(labelMat);
-      labelSprite.visible = isSelected;
-      labelSprite.renderOrder = isSelected ? 45 : 26;
-      labelSprite.userData.pinId = pin.id;
-      root.add(labelSprite);
-
       this.group.add(root);
-      this._hitMeshes.push(iconSprite, labelSprite);
-      this._disposables.push(iconMat, labelTex, labelMat);
+      this._hitMeshes.push(iconSprite);
+      this._disposables.push(iconMat);
       this._pinEntries.push({
         id: pin.id,
+        name: pin.name,
+        colorHex,
         root,
         iconSprite,
         iconMat,
-        labelSprite,
+        labelSprite: null,
         tier,
         isSelected,
       });
@@ -666,15 +696,16 @@ export class Pins3DLayer {
       entry.iconSprite.scale.set(iconScale, iconScale, 1);
       entry.iconSprite.renderOrder = entry.isSelected ? 42 : hovered ? 38 : entry.tier === 1 ? 20 : 12;
 
-      // Show clean minimal label ONLY for selected, hovered, or tight street close-up (`dist < 38`)
-      const showLabel = entry.isSelected || hovered || (dist < 38 && lodAlpha > 0.7);
-      entry.labelSprite.visible = showLabel;
-      if (showLabel) {
-        const labelW =
-          Math.max(1.2, Math.min(10.0, dist * 0.105)) *
-          (entry.isSelected || hovered ? 1.12 : 0.95);
-        entry.labelSprite.scale.set(labelW, labelW * (72 / 512), 1);
-        entry.labelSprite.position.y = iconScale * 0.66 + dist * 0.008;
+      // Show large crisp label STRICTLY when hovering directly over the marker icon
+      if (hovered) {
+        const labelSprite = this.#ensureLabelSprite(entry);
+        labelSprite.visible = true;
+        const labelW = Math.max(6.2, Math.min(46.0, dist * 0.31));
+        const labelH = labelW * (136 / 1024);
+        labelSprite.scale.set(labelW, labelH, 1);
+        labelSprite.position.y = iconScale * 0.62 + labelH * 0.52;
+      } else if (entry.labelSprite) {
+        entry.labelSprite.visible = false;
       }
     }
 
@@ -706,6 +737,8 @@ export class Pins3DLayer {
     this.#clearPins();
     for (const tex of this._iconCache.values()) tex.dispose?.();
     this._iconCache.clear();
+    for (const tex of this._labelCache.values()) tex.dispose?.();
+    this._labelCache.clear();
     for (const p of this._pings) {
       this.pingGroup.remove(p.mesh);
       p.geom.dispose();

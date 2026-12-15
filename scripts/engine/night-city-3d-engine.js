@@ -109,6 +109,15 @@ export class NightCity3DEngine {
       onCanvasClick: (event) => this.#handleCanvasClick(event),
     });
 
+    // Clear hovered pin label immediately when pointer leaves canvas
+    this._onPointerLeave = () => {
+      this.pinsLayer?.setHovered(null);
+      if (this.renderer?.domElement) {
+        this.renderer.domElement.style.cursor = "";
+      }
+    };
+    this.renderer.domElement.addEventListener("pointerleave", this._onPointerLeave);
+
     // Resize listener
     this._resizeObserver = new ResizeObserver(() => this.#handleResize());
     this._resizeObserver.observe(this.container);
@@ -350,6 +359,9 @@ export class NightCity3DEngine {
     this._disposed = true;
     if (this._rafId !== null) window.cancelAnimationFrame(this._rafId);
     this._resizeObserver?.disconnect();
+    if (this._onPointerLeave) {
+      this.renderer?.domElement?.removeEventListener("pointerleave", this._onPointerLeave);
+    }
     this.cameraRig?.destroy();
     this._landmarks?.dispose();
     this._skyline?.dispose();
