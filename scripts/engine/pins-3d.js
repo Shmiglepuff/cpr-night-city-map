@@ -70,7 +70,9 @@ export function resolveCp2077IconColor(categoryId, isGmOnly = false) {
 export function getPinLodTier(pin) {
   if (!pin?.id || !String(pin.id).startsWith("nc-")) return 1;
   if (TIER_1_PIN_IDS.has(pin.id)) return 1;
-  if (["ripperdoc", "corp", "club", "gang", "transit"].includes(pin.category)) {
+  if (
+    ["fixer", "gig", "ripperdoc", "corp", "club", "gang"].includes(pin.category)
+  ) {
     return 2;
   }
   return 3;

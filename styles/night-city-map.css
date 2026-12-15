@@ -82,8 +82,10 @@
   position: absolute;
   inset-block-start: 0.9rem;
   inset-inline-start: 1rem;
-  pointer-events: none;
-  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  z-index: 9;
 }
 
 .ncm3d-logo {
@@ -100,6 +102,16 @@
   color: #0a0e14;
   box-shadow: 0 8px 24px rgb(0 0 0 / 48%);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  pointer-events: none;
+}
+
+.ncm3d-sidebar-toggle.is-active {
+  border-color: #fcee0a;
+  box-shadow: 0 0 14px rgb(252 238 10 / 28%);
+}
+
+.ncm3d-sidebar-toggle.is-active i {
+  color: #fcee0a;
 }
 
 .ncm3d-logo-tag {
@@ -178,37 +190,233 @@
   box-shadow: 0 0 14px rgb(0 240 255 / 35%);
 }
 
-/* Collapsible translucent search & category filter popover (collapsed by default) */
-.ncm3d-search-popover {
+/* Docked collapsible Left Filter & Locations Sidebar */
+.ncm3d-sr-only {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  inline-size: 1px !important;
+  block-size: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.ncm3d-left-sidebar {
+  --scrollbar-thumb: rgb(94 252 232 / 48%);
+  --scrollbar-track: rgb(7 14 23 / 65%);
   position: absolute;
-  inset-block-start: 3.6rem;
-  inset-inline-end: 1rem;
-  inline-size: min(310px, calc(100vw - 2rem));
-  max-block-size: calc(100vh - 7rem);
+  inset-block-start: 3.7rem;
+  inset-inline-start: 1rem;
+  inline-size: min(262px, calc(100vw - 2rem));
+  max-block-size: calc(100vh - 5.2rem);
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.65rem;
-  background: rgb(6 10 19 / 92%);
-  border: 1px solid rgb(0 240 255 / 45%);
+  gap: 0.45rem;
+  padding: 0.58rem 0.6rem;
+  background: rgb(7 14 23 / 88%);
+  border: 1px solid rgb(94 252 232 / 26%);
+  border-block-start: 2px solid #fcee0a;
   backdrop-filter: blur(12px);
-  box-shadow: 0 16px 38px rgb(0 0 0 / 74%);
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  box-shadow: 0 16px 38px rgb(0 0 0 / 68%);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
   z-index: 8;
 }
 
-.ncm3d-search-popover[hidden] {
-  display: none;
+.ncm3d-left-sidebar[hidden],
+.ncm3d-palette-popover[hidden],
+.ncm3d-mode-banner[hidden],
+.ncm3d-pin-card[hidden] {
+  display: none !important;
+}
+
+.ncm3d-sidebar-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  min-block-size: 0;
+  flex: 1 1 auto;
 }
 
 .ncm3d-search-input {
   inline-size: 100%;
   min-block-size: 32px;
-  padding: 0.32rem 0.6rem;
-  background: rgb(4 7 14 / 92%);
-  border: 1px solid rgb(0 240 255 / 38%);
+  padding: 0.3rem 0.56rem;
+  background: rgb(4 9 16 / 92%);
+  border: 1px solid rgb(94 252 232 / 32%);
   color: #edf4ff;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
+}
+
+.ncm3d-search-input::placeholder {
+  color: #7e97b2;
+}
+
+.ncm3d-quick-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.28rem;
+}
+
+.ncm3d-quick-btn {
+  min-block-size: 26px;
+  padding: 0.16rem 0.3rem;
+  border: 1px solid rgb(94 252 232 / 26%);
+  background: rgb(11 20 32 / 84%);
+  color: #bdd1e5;
+  font-family: var(--cpr-font-pause, "Tektur"), "Segoe UI", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.ncm3d-quick-btn.is-active {
+  border-color: #fcee0a;
+  background: rgb(252 238 10 / 16%);
+  color: #fcee0a;
+}
+
+.ncm3d-filter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.ncm3d-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-block-size: 27px;
+  padding: 0.12rem 0.34rem 0.12rem 0.28rem;
+  border: 1px solid rgb(255 255 255 / 6%);
+  background: rgb(10 19 30 / 70%);
+  opacity: 0.56;
+  transition: opacity 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.ncm3d-filter-row.is-checked {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--ncm-cat, #5efce8) 38%, transparent);
+  background: color-mix(in srgb, var(--ncm-cat, #5efce8) 10%, rgb(10 19 30 / 88%));
+}
+
+.ncm3d-filter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: 24px;
+  cursor: pointer;
+}
+
+.ncm3d-checkbox {
+  --checkbox-check: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'/></svg>");
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  inline-size: 15px;
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+  margin: 0;
+  border: 1.5px solid color-mix(in srgb, var(--ncm-cat, #5efce8) 70%, #8fa8c0);
+  background: rgb(5 10 18 / 90%);
+  cursor: pointer;
+}
+
+.ncm3d-checkbox::before {
+  content: "";
+  inline-size: 10px;
+  aspect-ratio: 1;
+  background-color: #081018;
+  mask: var(--checkbox-check) no-repeat center / contain;
+  scale: 0;
+}
+
+.ncm3d-checkbox:checked {
+  border-color: var(--ncm-cat, #5efce8);
+  background: var(--ncm-cat, #5efce8);
+}
+
+.ncm3d-checkbox:checked::before {
+  scale: 1;
+}
+
+.ncm3d-cat-glyph {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 18px;
+  block-size: 18px;
+  flex: 0 0 auto;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%);
+}
+
+.ncm3d-cat-glyph.is-crimson {
+  background: #e61f3b;
+  color: #ffffff;
+}
+
+.ncm3d-cat-glyph.is-yellow {
+  background: #fcee0a;
+  color: #0a1017;
+}
+
+.ncm3d-cat-glyph.is-mint {
+  background: rgb(9 24 34 / 95%);
+  border: 1px solid #5efce8;
+  color: #5efce8;
+}
+
+.ncm3d-glyph-svg {
+  inline-size: 12px;
+  block-size: 12px;
+  display: block;
+}
+
+.ncm3d-cat-name {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #e4f0fb;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ncm3d-cat-count {
+  min-inline-size: 26px;
+  min-block-size: 22px;
+  padding: 0 0.34rem;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(6 12 20 / 84%);
+  color: #a4bdd4;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.ncm3d-loc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block-start: 0.2rem;
+  border-block-start: 1px solid rgb(94 252 232 / 18%);
+  font-family: var(--cpr-font-pause, "Tektur"), "Segoe UI", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fcee0a;
+}
+
+.ncm3d-loc-count {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  color: #8eb2c9;
 }
 
 .ncm3d-cat-row {
@@ -236,27 +444,50 @@
 
 .ncm3d-search-list {
   flex: 1 1 auto;
-  min-block-size: 0;
-  max-block-size: 300px;
+  min-block-size: 64px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 0.22rem;
+  gap: 0.2rem;
+}
+
+@supports not (scrollbar-color: auto) {
+  .ncm3d-search-list {
+    scrollbar-width: auto;
+  }
+
+  .ncm3d-search-list::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .ncm3d-search-list::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+  }
+
+  .ncm3d-search-list::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
 }
 
 .ncm3d-search-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.46rem;
   inline-size: 100%;
-  padding: 0.34rem 0.48rem;
+  padding: 0.28rem 0.44rem;
   border: 1px solid rgb(255 255 255 / 7%);
-  background: rgb(11 17 29 / 82%);
+  background: rgb(11 18 29 / 82%);
   color: #edf4ff;
   text-align: start;
   cursor: pointer;
+}
+
+.ncm3d-search-row.is-key-pin {
+  border-inline-start: 2px solid var(--ncm-cat, #fcee0a);
 }
 
 .ncm3d-search-row.is-selected {
@@ -397,7 +628,7 @@
 /* Compact floating glass card when a 3D pin is selected */
 .ncm3d-pin-card {
   position: absolute;
-  inset-block-end: 1.2rem;
+  inset-block-end: 2.8rem;
   inset-inline-end: 1rem;
   inline-size: min(340px, calc(100vw - 2rem));
   padding: 0.8rem 0.9rem;
@@ -481,14 +712,18 @@
 
 .ncm3d-hud-hint {
   position: absolute;
-  inset-block-end: 0.8rem;
-  inset-inline-start: 1rem;
-  padding: 0.25rem 0.6rem;
-  background: rgb(5 9 16 / 68%);
+  inset-block-end: 0.7rem;
+  inset-inline-end: 1rem;
+  max-inline-size: calc(100vw - 296px);
+  padding: 0.25rem 0.65rem;
+  background: rgb(5 9 16 / 74%);
   border: 1px solid rgb(0 240 255 / 18%);
   color: #8ba3c0;
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   pointer-events: none;
   z-index: 4;
 }
@@ -506,17 +741,33 @@
 }
 
 .cpr-ncm-topbar-btn:focus-visible,
-.ncm3d-overlay :is(button):focus-visible {
-  outline: 2px solid #00f0ff;
+.ncm3d-overlay :is(button, input):focus-visible {
+  outline: 2px solid #fcee0a;
   outline-offset: 2px;
 }
 
 @media (hover: hover) {
   .cpr-ncm-topbar-btn:hover,
   .ncm3d-pill:hover,
-  .ncm3d-mini:hover {
+  .ncm3d-mini:hover,
+  .ncm3d-quick-btn:hover {
     border-color: #00f0ff;
     box-shadow: 0 0 14px rgb(0 240 255 / 34%);
+  }
+
+  .ncm3d-cat-count:hover {
+    border-color: #fcee0a;
+    color: #fcee0a;
+  }
+
+  .ncm3d-filter-row:hover {
+    border-color: color-mix(in srgb, var(--ncm-cat, #5efce8) 65%, transparent);
+    opacity: 1;
+  }
+
+  .ncm3d-search-row:hover {
+    border-color: color-mix(in srgb, var(--ncm-cat, #5efce8) 55%, transparent);
+    background: rgb(16 27 42 / 90%);
   }
 
   .ncm3d-pill-close:hover,
@@ -541,9 +792,14 @@
 @media (forced-colors: active) {
   .cpr-ncm-topbar-btn,
   .ncm3d-pill,
-  .ncm3d-pin-card {
+  .ncm3d-pin-card,
+  .ncm3d-left-sidebar {
     forced-color-adjust: auto;
     border: 1px solid ButtonText;
     clip-path: none;
+  }
+
+  .ncm3d-checkbox::before {
+    background-color: CanvasText;
   }
 }

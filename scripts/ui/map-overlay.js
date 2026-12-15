@@ -13,6 +13,7 @@ import {
 } from "../data/constants.js";
 import { getCategory, PIN_CATEGORIES } from "../data/categories.js";
 import { NightCity3DEngine } from "../engine/night-city-3d-engine.js";
+import { getPinLodTier, resolveCp2077IconColor } from "../engine/pins-3d.js";
 import {
   canUserCreatePin,
   canUserModifyPin,
@@ -77,6 +78,35 @@ function hasOpenDialog() {
 }
 
 /**
+ * Render a miniature 1:1 SVG matching the exact 3D map icon silhouette for a category.
+ *
+ * @param {string} categoryId
+ * @returns {string}
+ */
+function renderCategoryGlyphSvg(categoryId) {
+  const paths = {
+    ripperdoc:
+      '<path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>',
+    fixer:
+      '<polygon points="12,2.5 14.8,9.2 21.5,12 14.8,14.8 12,21.5 9.2,14.8 2.5,12 9.2,9.2" fill="currentColor"/>',
+    gig: '<circle cx="12" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M12 2.5v4.5M12 17v4.5M2.5 12H7M17 12h4.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>',
+    club: '<path d="M4.5 5h15L12 13zM12 13v6.5M8 19.5h8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>',
+    corp: '<path d="M7 20.5V8.5L12 3.5l5 5v12zM12 4.5v16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+    gang: '<path d="M6.5 13.5a5.8 5.8 0 1 1 11 0l-1.5 2.5v3.5h-8V16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9.8" cy="11.2" r="1.3" fill="currentColor"/><circle cx="14.2" cy="11.2" r="1.3" fill="currentColor"/>',
+    safehouse:
+      '<path d="M4 11.5L12 4.5l8 7M6.5 10v9.5h11V10" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>',
+    vendor:
+      '<polygon points="12,3.5 19.5,7.8 19.5,16.2 12,20.5 4.5,16.2 4.5,7.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.5 7.8L12 12l7.5-4.2M12 12v8.5" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+    transit:
+      '<path d="M6 12.5l6-6 6 6M6 18l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>',
+    landmark:
+      '<polygon points="12,3.5 18,12 12,20.5 6,12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
+    note: '<circle cx="12" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="2.1"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/>',
+  };
+  return `<svg class="ncm3d-glyph-svg" viewBox="0 0 24 24" aria-hidden="true">${paths[categoryId] ?? paths.note}</svg>`;
+}
+
+/**
  * Singleton full-screen 3D Night City overlay controller.
  */
 class NightCity3DOverlay {
@@ -88,11 +118,12 @@ class NightCity3DOverlay {
     this.movingPinId = null;
     this.isTopView = false;
     this.mapStyle = "diorama";
-    this.searchOpen = false;
+    this.sidebarOpen = true;
     this.paletteOpen = false;
     this.districtPalette = { ...DEFAULT_DISTRICT_PALETTE };
     this.searchQuery = "";
-    this.activeCategory = "all";
+    this.enabledCategories = new Set(PIN_CATEGORIES.map((c) => c.id));
+    this.onlyKeyPins = false;
     this._pingUnsub = null;
     this._keyHandler = null;
   }
@@ -135,9 +166,13 @@ class NightCity3DOverlay {
         this.#renderPalettePopover();
         return;
       }
-      if (this.searchOpen) {
-        this.searchOpen = false;
-        this.#renderSearchPopover();
+      if (
+        document.activeElement?.matches?.("[data-ncm-search-input]") &&
+        this.searchQuery
+      ) {
+        this.searchQuery = "";
+        document.activeElement.value = "";
+        this.refreshPins();
         return;
       }
       if (this.selectedPinId) {
@@ -243,12 +278,15 @@ class NightCity3DOverlay {
   }
 
   /**
-   * Return visible pins matching the active search query & category filter.
+   * Return visible pins matching the active category checkboxes, key-only toggle & search query.
    */
   #getFilteredPins() {
     const query = this.searchQuery.trim().toLowerCase();
     return getVisiblePins().filter((pin) => {
-      if (this.activeCategory !== "all" && pin.category !== this.activeCategory) {
+      if (!this.enabledCategories.has(pin.category)) {
+        return false;
+      }
+      if (this.onlyKeyPins && getPinLodTier(pin) !== 1) {
         return false;
       }
       if (!query) return true;
@@ -267,7 +305,7 @@ class NightCity3DOverlay {
   }
 
   /**
-   * Sync 3D beacons, active card & search popover whenever filters or settings change.
+   * Sync 3D beacons, active card & left filter sidebar whenever filters or settings change.
    */
   refreshPins() {
     if (!this.isOpen || !this.engine) return;
@@ -279,11 +317,15 @@ class NightCity3DOverlay {
     ) {
       this.selectedPinId = null;
     }
+    const allCategoriesEnabled =
+      this.enabledCategories.size === PIN_CATEGORIES.length;
     const hasActiveFilter =
-      this.activeCategory !== "all" || Boolean(this.searchQuery.trim());
+      !allCategoriesEnabled ||
+      this.onlyKeyPins ||
+      Boolean(this.searchQuery.trim());
     this.engine.setPins(filtered, this.selectedPinId, hasActiveFilter);
     this.#renderSelectedCard();
-    this.#renderSearchPopover();
+    this.#renderSidebar();
     const badge = this.rootEl?.querySelector("[data-ncm-pin-count]");
     if (badge) badge.textContent = String(filtered.length);
   }
@@ -309,12 +351,23 @@ class NightCity3DOverlay {
     root.innerHTML = `
       <div class="ncm3d-viewport" data-ncm3d-viewport style="position:absolute;inset:0;"></div>
 
-      <div class="ncm3d-hud-top-left" style="position:absolute;top:14px;left:16px;z-index:10;pointer-events:none;">
+      <div class="ncm3d-hud-top-left" style="position:absolute;top:14px;left:16px;z-index:10;display:flex;align-items:center;gap:6px;">
         <span class="ncm3d-logo">NIGHT CITY_ <span class="ncm3d-logo-tag">3D</span></span>
+        <button type="button" class="ncm3d-pill ncm3d-pill-icon ncm3d-sidebar-toggle ${this.sidebarOpen ? "is-active" : ""}" data-ncm-act="toggleSidebar" aria-expanded="${this.sidebarOpen ? "true" : "false"}" aria-controls="ncm3d-left-sidebar" aria-label="${esc("CPR_NCM.controls.sidebarHint")}" title="${esc("CPR_NCM.controls.sidebarHint")}">
+          <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+        </button>
       </div>
 
+      <aside id="ncm3d-left-sidebar" class="ncm3d-left-sidebar" data-ncm-sidebar aria-label="${esc("CPR_NCM.controls.sidebarTitle")}" ${this.sidebarOpen ? "" : "hidden"}>
+        <div class="ncm3d-sidebar-search">
+          <label for="ncm3d-search-input" class="ncm3d-sr-only">${esc("CPR_NCM.controls.searchHint")}</label>
+          <input id="ncm3d-search-input" type="search" class="ncm3d-search-input" data-ncm-search-input value="${foundry.utils.escapeHTML(this.searchQuery)}" placeholder="${esc("CPR_NCM.controls.searchPlaceholder")}" autocomplete="off" />
+        </div>
+        <div class="ncm3d-sidebar-body" data-ncm-sidebar-body></div>
+      </aside>
+
       <div class="ncm3d-hud-top-right" role="toolbar" aria-label="${esc("CPR_NCM.controls.openMap")}" style="position:absolute;top:14px;right:16px;z-index:10;display:flex;gap:6px;align-items:center;">
-        <button type="button" class="ncm3d-pill" data-ncm-act="toggleSearch" title="${esc("CPR_NCM.controls.searchHint")}">
+        <button type="button" class="ncm3d-pill ${this.sidebarOpen ? "is-active" : ""}" data-ncm-act="toggleSearch" title="${esc("CPR_NCM.controls.searchHint")}">
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
           <span data-ncm-pin-count>0</span>
         </button>
@@ -351,7 +404,6 @@ class NightCity3DOverlay {
         </button>
       </div>
 
-      <div class="ncm3d-search-popover" data-ncm-search-pop hidden></div>
       <div class="ncm3d-palette-popover" data-ncm-palette-pop hidden></div>
       <div class="ncm3d-mode-banner" data-ncm-banner hidden></div>
       <div class="ncm3d-pin-card" data-ncm-card hidden></div>
@@ -359,11 +411,11 @@ class NightCity3DOverlay {
       <div class="ncm3d-hud-hint">${esc("CPR_NCM.controls.hint")}</div>
     `;
 
-    // Prevent canvas pointer capture from interfering with HUD buttons or popovers
+    // Prevent canvas pointer capture from interfering with HUD buttons, sidebar or popovers
     root.addEventListener("pointerdown", (event) => {
       if (
         event.target.closest(
-          "[data-ncm-act], [data-ncm-search-pop], [data-ncm-palette-pop], [data-ncm-card]",
+          "[data-ncm-act], [data-ncm-sidebar], [data-ncm-palette-pop], [data-ncm-card]",
         )
       ) {
         event.stopPropagation();
@@ -373,7 +425,7 @@ class NightCity3DOverlay {
     root.addEventListener("wheel", (event) => {
       if (
         event.target.closest(
-          "[data-ncm-search-pop], [data-ncm-palette-pop], [data-ncm-card]",
+          "[data-ncm-sidebar], [data-ncm-palette-pop], [data-ncm-card]",
         )
       ) {
         event.stopPropagation();
@@ -387,6 +439,36 @@ class NightCity3DOverlay {
       event.stopPropagation();
       this.#handleAction(btn.dataset.ncmAct, btn);
     });
+
+    const searchInput = root.querySelector("[data-ncm-search-input]");
+    if (searchInput) {
+      searchInput.addEventListener("input", (event) => {
+        this.searchQuery = event.currentTarget.value;
+        this.refreshPins();
+      });
+    }
+
+    const sidebar = root.querySelector("[data-ncm-sidebar]");
+    if (sidebar) {
+      sidebar.addEventListener("change", (event) => {
+        const box = event.target.closest("[data-ncm-cat-check]");
+        if (!box) return;
+        const catId = box.dataset.ncmCatCheck;
+        if (box.checked) {
+          this.enabledCategories.add(catId);
+        } else {
+          this.enabledCategories.delete(catId);
+        }
+        this.refreshPins();
+      });
+
+      sidebar.addEventListener("dblclick", (event) => {
+        const row = event.target.closest("[data-ncm-cat-row]");
+        if (!row) return;
+        event.preventDefault();
+        this.#soloCategory(row.dataset.ncmCatRow);
+      });
+    }
 
     document.body.appendChild(root);
     this.rootEl = root;
@@ -470,21 +552,18 @@ class NightCity3DOverlay {
       this.close();
       return;
     }
+    if (action === "toggleSidebar") {
+      this.sidebarOpen = !this.sidebarOpen;
+      this.#renderSidebar();
+      return;
+    }
     if (action === "toggleSearch") {
-      this.searchOpen = !this.searchOpen;
-      if (this.searchOpen && this.paletteOpen) {
-        this.paletteOpen = false;
-        this.#renderPalettePopover();
-      }
-      this.#renderSearchPopover(true);
+      this.sidebarOpen = !this.sidebarOpen;
+      this.#renderSidebar(this.sidebarOpen);
       return;
     }
     if (action === "togglePalette") {
       this.paletteOpen = !this.paletteOpen;
-      if (this.paletteOpen && this.searchOpen) {
-        this.searchOpen = false;
-        this.#renderSearchPopover();
-      }
       this.#renderPalettePopover();
       return;
     }
@@ -505,10 +584,29 @@ class NightCity3DOverlay {
       this.#renderPalettePopover();
       return;
     }
-    if (action === "filterCat") {
-      const cat = target?.dataset?.cat || "all";
-      this.activeCategory = this.activeCategory === cat ? "all" : cat;
+    if (action === "filterAll") {
+      this.enabledCategories = new Set(PIN_CATEGORIES.map((c) => c.id));
+      this.onlyKeyPins = false;
       this.refreshPins();
+      return;
+    }
+    if (action === "filterKeyOnly") {
+      this.onlyKeyPins = !this.onlyKeyPins;
+      if (this.onlyKeyPins && this.enabledCategories.size === 0) {
+        this.enabledCategories = new Set(PIN_CATEGORIES.map((c) => c.id));
+      }
+      this.refreshPins();
+      return;
+    }
+    if (action === "filterNone") {
+      this.enabledCategories.clear();
+      this.onlyKeyPins = false;
+      this.refreshPins();
+      return;
+    }
+    if (action === "soloCat") {
+      const cat = target?.dataset?.cat;
+      if (cat) this.#soloCategory(cat);
       return;
     }
     if (action === "flyPin") {
@@ -658,36 +756,85 @@ class NightCity3DOverlay {
     }
   }
 
-  #renderSearchPopover(focusInput = false) {
-    const pop = this.rootEl?.querySelector("[data-ncm-search-pop]");
-    const toggleBtn = this.rootEl?.querySelector('[data-ncm-act="toggleSearch"]');
-    toggleBtn?.classList.toggle("is-active", this.searchOpen);
-    if (!pop) return;
+  #soloCategory(catId) {
+    const isAlreadySolo =
+      this.enabledCategories.size === 1 &&
+      this.enabledCategories.has(catId) &&
+      !this.onlyKeyPins;
+    if (isAlreadySolo) {
+      this.enabledCategories = new Set(PIN_CATEGORIES.map((c) => c.id));
+    } else {
+      this.enabledCategories = new Set([catId]);
+      this.onlyKeyPins = false;
+    }
+    this.refreshPins();
+  }
 
-    if (!this.searchOpen) {
-      pop.hidden = true;
+  #renderSidebar(focusInput = false) {
+    const sidebar = this.rootEl?.querySelector("[data-ncm-sidebar]");
+    const body = this.rootEl?.querySelector("[data-ncm-sidebar-body]");
+    const sideBtn = this.rootEl?.querySelector('[data-ncm-act="toggleSidebar"]');
+    const searchBtn = this.rootEl?.querySelector('[data-ncm-act="toggleSearch"]');
+
+    sideBtn?.classList.toggle("is-active", this.sidebarOpen);
+    sideBtn?.setAttribute("aria-expanded", this.sidebarOpen ? "true" : "false");
+    searchBtn?.classList.toggle("is-active", this.sidebarOpen);
+
+    if (!sidebar || !body) return;
+    if (!this.sidebarOpen) {
+      sidebar.hidden = true;
       return;
     }
 
+    sidebar.hidden = false;
+
     const esc = (v) => foundry.utils.escapeHTML(String(v ?? ""));
+    const allVisible = getVisiblePins();
     const filtered = this.#getFilteredPins().sort((a, b) =>
       a.name.localeCompare(b.name),
     );
 
-    const catPills = [
-      `<button type="button" class="ncm3d-cat-pill ${this.activeCategory === "all" ? "is-active" : ""}" data-ncm-act="filterCat" data-cat="all">${esc(game.i18n.localize("CPR_NCM.controls.allCategories"))}</button>`,
-      ...PIN_CATEGORIES.map((c) => {
-        const active = this.activeCategory === c.id ? "is-active" : "";
-        return `<button type="button" class="ncm3d-cat-pill ${active}" style="--ncm-cat:${c.color}" data-ncm-act="filterCat" data-cat="${c.id}">${esc(game.i18n.localize(c.labelKey))}</button>`;
-      }),
-    ].join("");
+    // Count total visible pins per category
+    const counts = new Map();
+    for (const pin of allVisible) {
+      counts.set(pin.category, (counts.get(pin.category) ?? 0) + 1);
+    }
 
-    const rows = filtered
+    const allChecked =
+      this.enabledCategories.size === PIN_CATEGORIES.length &&
+      !this.onlyKeyPins;
+    const soloHint = game.i18n.localize("CPR_NCM.controls.soloHint");
+
+    const filterRows = PIN_CATEGORIES.map((c) => {
+      const checked = this.enabledCategories.has(c.id);
+      const count = counts.get(c.id) ?? 0;
+      const mapColor = resolveCp2077IconColor(c.id, false);
+      const toneClass =
+        mapColor === "#ff2844"
+          ? "is-crimson"
+          : mapColor === "#fcee0a"
+            ? "is-yellow"
+            : "is-mint";
+      const label = game.i18n.localize(c.labelKey);
+      return `
+        <div class="ncm3d-filter-row ${checked ? "is-checked" : ""}" style="--ncm-cat:${mapColor}" data-ncm-cat-row="${c.id}" title="${esc(soloHint)}">
+          <label class="ncm3d-filter-label" for="ncm-cat-${c.id}">
+            <input id="ncm-cat-${c.id}" type="checkbox" class="ncm3d-checkbox" data-ncm-cat-check="${c.id}" ${checked ? "checked" : ""} />
+            <span class="ncm3d-cat-glyph ${toneClass}" aria-hidden="true">${renderCategoryGlyphSvg(c.id)}</span>
+            <span class="ncm3d-cat-name">${esc(label)}</span>
+          </label>
+          <button type="button" class="ncm3d-cat-count" data-ncm-act="soloCat" data-cat="${c.id}" title="${esc(soloHint)}" aria-label="${esc(label)} (${count})">${count}</button>
+        </div>
+      `;
+    }).join("");
+
+    const locRows = filtered
       .map((pin) => {
-        const cat = getCategory(pin.category);
+        const mapColor = resolveCp2077IconColor(pin.category, Boolean(pin.gmOnly));
         const sel = pin.id === this.selectedPinId ? "is-selected" : "";
+        const isKey = getPinLodTier(pin) === 1;
         return `
-          <button type="button" class="ncm3d-search-row ${sel}" style="--ncm-cat:${cat.color}" data-ncm-act="flyPin" data-pin-id="${esc(pin.id)}">
+          <button type="button" class="ncm3d-search-row ${sel} ${isKey ? "is-key-pin" : ""}" style="--ncm-cat:${mapColor}" data-ncm-act="flyPin" data-pin-id="${esc(pin.id)}">
             <span class="ncm3d-row-dot" aria-hidden="true"></span>
             <span class="ncm3d-row-text">
               <strong>${esc(pin.name)}</strong>
@@ -705,27 +852,23 @@ class NightCity3DOverlay {
          </button>`
       : "";
 
-    pop.hidden = false;
-    pop.innerHTML = `
-      <input type="search" class="ncm3d-search-input" data-ncm-search-input value="${esc(this.searchQuery)}" placeholder="${esc(game.i18n.localize("CPR_NCM.controls.searchPlaceholder"))}" autocomplete="off" />
-      <div class="ncm3d-cat-row">${catPills}</div>
-      <div class="ncm3d-search-list">${rows || `<div class="ncm3d-search-empty">${esc(game.i18n.localize("CPR_NCM.controls.noResults"))}</div>`}</div>
+    body.innerHTML = `
+      <div class="ncm3d-quick-bar">
+        <button type="button" class="ncm3d-quick-btn ${allChecked ? "is-active" : ""}" data-ncm-act="filterAll">${esc(game.i18n.localize("CPR_NCM.controls.filterAll"))}</button>
+        <button type="button" class="ncm3d-quick-btn ${this.onlyKeyPins ? "is-active" : ""}" data-ncm-act="filterKeyOnly">${esc(game.i18n.localize("CPR_NCM.controls.filterKeyOnly"))}</button>
+        <button type="button" class="ncm3d-quick-btn ${this.enabledCategories.size === 0 ? "is-active" : ""}" data-ncm-act="filterNone">${esc(game.i18n.localize("CPR_NCM.controls.filterNone"))}</button>
+      </div>
+      <div class="ncm3d-filter-list" role="group" aria-label="${esc(game.i18n.localize("CPR_NCM.controls.sidebarTitle"))}">${filterRows}</div>
+      <div class="ncm3d-loc-head">
+        <span>${esc(game.i18n.localize("CPR_NCM.controls.locationsHeader"))}</span>
+        <span class="ncm3d-loc-count">${filtered.length} / ${allVisible.length}</span>
+      </div>
+      <div class="ncm3d-search-list">${locRows || `<div class="ncm3d-search-empty">${esc(game.i18n.localize("CPR_NCM.controls.noResults"))}</div>`}</div>
       ${gmRestore}
     `;
 
-    const input = pop.querySelector("[data-ncm-search-input]");
-    if (input) {
-      input.addEventListener("input", (event) => {
-        this.searchQuery = event.currentTarget.value;
-        const pos = event.currentTarget.selectionStart;
-        this.refreshPins();
-        const nextInput = this.rootEl?.querySelector("[data-ncm-search-input]");
-        if (nextInput) {
-          nextInput.focus();
-          if (pos !== null) nextInput.setSelectionRange(pos, pos);
-        }
-      });
-      if (focusInput) input.focus();
+    if (focusInput) {
+      this.rootEl?.querySelector("[data-ncm-search-input]")?.focus();
     }
   }
 

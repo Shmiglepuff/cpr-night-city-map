@@ -95,9 +95,9 @@ describe("3D World Coordinates, District Classification & Camera Auto-Tilt", () 
 });
 
 describe("Starter Locations & 3D Pin Store", () => {
-  it("builds 65 bilingual starter pins inside canvas bounds and merges missing pins non-destructively", () => {
+  it("builds 101 bilingual starter pins inside canvas bounds and merges missing pins non-destructively", () => {
     assert.equal(DISTRICT_LABELS.length, 9);
-    assert.equal(NIGHT_CITY_LOCATIONS.length, 65);
+    assert.equal(NIGHT_CITY_LOCATIONS.length, 101);
     const seen = new Set();
     for (const loc of NIGHT_CITY_LOCATIONS) {
       assert.ok(!seen.has(loc.id), `Duplicate location id: ${loc.id}`);
@@ -109,8 +109,8 @@ describe("Starter Locations & 3D Pin Store", () => {
 
     const ruPins = buildStarterPins("ru");
     const enPins = buildStarterPins("en");
-    assert.equal(ruPins.length, 65);
-    assert.equal(enPins.length, 65);
+    assert.equal(ruPins.length, 101);
+    assert.equal(enPins.length, 101);
     assert.equal(ruPins.find((p) => p.id === "nc-arasaka-tower").name, "Башня Арасаки");
     assert.equal(enPins.find((p) => p.id === "nc-arasaka-tower").name, "Arasaka Tower");
 
@@ -120,8 +120,8 @@ describe("Starter Locations & 3D Pin Store", () => {
       normalizePin({ id: "pin-user-custom", name: "Crew Safehouse", x: 1400, y: 800 }),
     ];
     const merged = mergeMissingStarterPins(existing, "ru");
-    assert.equal(merged.addedCount, 64);
-    assert.equal(merged.pins.length, 66);
+    assert.equal(merged.addedCount, 100);
+    assert.equal(merged.pins.length, 102);
     assert.equal(merged.pins.find((p) => p.id === "nc-afterlife").name, "My Custom Afterlife");
     assert.equal(merged.pins.find((p) => p.id === "pin-user-custom").name, "Crew Safehouse");
   });
@@ -158,8 +158,10 @@ describe("Starter Locations & 3D Pin Store", () => {
     assert.equal(getPinLodTier({ id: "pin-custom-user-123", category: "vendor" }), 1);
     assert.equal(getPinLodTier({ id: "nc-militech-hq", category: "corp" }), 2);
     assert.equal(getPinLodTier({ id: "nc-fingers-clinic", category: "ripperdoc" }), 2);
+    assert.equal(getPinLodTier({ id: "nc-gig-dorsett", category: "gig" }), 2);
     assert.equal(getPinLodTier({ id: "nc-v-glen-apt", category: "safehouse" }), 3);
     assert.equal(getPinLodTier({ id: "nc-kabuki-market", category: "vendor" }), 3);
+    assert.equal(getPinLodTier({ id: "nc-ncart-corpo", category: "transit" }), 3);
 
     assert.equal(resolveCp2077IconColor("fixer", false), "#ff2844");
     assert.equal(resolveCp2077IconColor("corp", false), "#ff2844");

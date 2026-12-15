@@ -4,7 +4,7 @@
 
 export const MODULE_ID = "cpr-night-city-map";
 export const SOCKET_CHANNEL = `module.${MODULE_ID}`;
-export const MAP_ASSET_VERSION = "4.1.0";
+export const MAP_ASSET_VERSION = "4.2.0";
 export const DEFAULT_MAP_IMAGE = `modules/${MODULE_ID}/assets/night-city-map.jpg`;
 export const TACTICAL_MAP_IMAGE = `modules/${MODULE_ID}/assets/night-city-map-tactical.jpg`;
 

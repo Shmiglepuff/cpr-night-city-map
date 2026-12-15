@@ -1,9 +1,9 @@
 /**
- * 65 canonical Night City locations (Cyberpunk 2077 & Cyberpunk RED) and 9
- * district titles calibrated to `assets/night-city-map.jpg` (2688x1512).
+ * 101 canonical Night City locations (Cyberpunk 2077, Phantom Liberty & Cyberpunk RED)
+ * and 9 district titles calibrated to `assets/night-city-map.jpg` (2688x1512).
  */
 
-export const STARTER_PINS_VERSION = 2;
+export const STARTER_PINS_VERSION = 3;
 
 export const DISTRICT_LABELS = Object.freeze([
   { id: "morro-rock", x: 520, y: 440, width: 320, fontSize: 28, color: "#38bdf8", en: "MORRO ROCK", ru: "МОРРО-РОК" },
@@ -813,6 +813,448 @@ export const NIGHT_CITY_LOCATIONS = Object.freeze([
     notes: {
       en: "Miles of glowing CHOOH2 grain & synthetic protein greenhouses patrolled by corporate security drones.",
       ru: "Бескрайние подсвеченные теплицы синтетического протеина и зерна CHOOH2 под охраной дронов Биотехники.",
+    },
+  },
+
+  // ==================== CANONICAL GIGS & QUESTS (+11) ====================
+  {
+    id: "nc-gig-dorsett",
+    x: 1505,
+    y: 515,
+    category: "gig",
+    name: { en: "Sandra Dorsett Rescue (Scav Haunt)", ru: "Спасение Сандры Дорсетт (Логово мусорщиков)" },
+    district: { en: "Watson — Kabuki Border", ru: "Уотсон — Кабуки" },
+    notes: {
+      en: "Notorious Scavenger ice-bath chop-shop apartment where Trauma Team Platinum clients vanish without a signal.",
+      ru: "Известная квартира-разделочная мусорщиков с ледяными ваннами, где пропадают клиенты с платиновым полисом «Травма Тим».",
+    },
+  },
+  {
+    id: "nc-gig-ebunike",
+    x: 1065,
+    y: 175,
+    category: "gig",
+    name: { en: "Ebunike Cargo Ship Docks", ru: "Доки сухогруза «Эбунике»" },
+    district: { en: "Watson — Northside", ru: "Уотсон — Нортсайд" },
+    notes: {
+      en: "Heavily guarded Maelstrom & Arasaka freighter berth tied to Adam Smasher, Jeremiah Grayson, and hidden cyber-cargo.",
+      ru: "Охраняемый причал сухогруза, связанный с Адамом Смэшером, Джеремайей Грейсоном и контрабандой Арасаки.",
+    },
+  },
+  {
+    id: "nc-gig-no-tell-motel",
+    x: 1498,
+    y: 282,
+    category: "gig",
+    name: { en: "No-Tell Motel (Heist Debrief)", ru: "Мотель «No-Tell» (Точка сделки)" },
+    district: { en: "Watson — Kabuki", ru: "Уотсон — Кабуки" },
+    notes: {
+      en: "Cash-only hourly motel where Dex DeShawn, corporate turncoats, and burned edgerunners hold clandestine meets.",
+      ru: "Анонимный мотель без камер, где Декстер ДеШон, беглые корпы и наёмники проводят тайные встречи после дел.",
+    },
+  },
+  {
+    id: "nc-gig-jotaro",
+    x: 1455,
+    y: 392,
+    category: "gig",
+    name: { en: "Ho-Oh Club (Gig: Monster Hunt)", ru: "Клуб «Хо-О» (Заказ: Джотаро Шобо)" },
+    district: { en: "Watson — Kabuki", ru: "Уотсон — Кабуки" },
+    notes: {
+      en: "Tyger Claws VIP den and illegal XBD recording lounge guarded by elite street samurai.",
+      ru: "VIP-притон «Тигриных когтей» и подпольная студия XBD под охраной элитных уличных самураев.",
+    },
+  },
+  {
+    id: "nc-gig-arasaka-industrial",
+    x: 1665,
+    y: 965,
+    category: "gig",
+    name: { en: "Arasaka Industrial Park", ru: "Промпарк Арасаки (Платформы парада)" },
+    district: { en: "Santo Domingo — Arroyo", ru: "Санто-Доминго — Арройо" },
+    notes: {
+      en: "Fortified corporate warehouse complex housing holographic parade floats, mechs, and strict perimeter security.",
+      ru: "Укреплённый складской комплекс Арасаки с голографическими платформами парада, мехами и усиленной охраной.",
+    },
+  },
+  {
+    id: "nc-gig-paralez",
+    x: 1698,
+    y: 705,
+    category: "gig",
+    name: { en: "Peralez Penthouse (Dream On)", ru: "Пентхаус Пералесов (Дело «Сны наяву»)" },
+    district: { en: "Westbrook — Charter Hill", ru: "Уэстбрук — Чартер-Хилл" },
+    notes: {
+      en: "High-security luxury residence wired with hidden neural-conditioning transmitters and covert SSI surveillance.",
+      ru: "Охраняемый пентхаус кандидата в мэры со скрытыми ретрансляторами нейро-коррекции и тайной слежкой.",
+    },
+  },
+  {
+    id: "nc-gig-sinnerman",
+    x: 1682,
+    y: 822,
+    category: "gig",
+    name: { en: "Fourth Wall Studios (Sinnerman)", ru: "Студия «Четвёртая стена» (Квест «Страсти»)" },
+    district: { en: "Westbrook — Charter Hill", ru: "Уэстбрук — Чартер-Хилл" },
+    notes: {
+      en: "Premier Night City braindance production studio filming controversial high-budget sensory scrolls.",
+      ru: "Крупнейшая студия брейндансов Найт-Сити, снимающая скандальные высокобюджетные сенсорные записи.",
+    },
+  },
+  {
+    id: "nc-gig-landfill",
+    x: 2060,
+    y: 1085,
+    category: "gig",
+    name: { en: "Night City Landfill (Bartmoss Freezer)", ru: "Свалка Найт-Сити (Тайник Бартмосса)" },
+    district: { en: "Badlands — Junkyard", ru: "Пустоши — Свалка" },
+    notes: {
+      en: "Endless mountains of e-waste hiding Rache Bartmoss's cryo-fridge, old Net cyberdecks, and unmarked bodies.",
+      ru: "Горы электронного мусора, среди которых скрыты криокамера Рэйче Бартмосса, старые деки и следы предательств.",
+    },
+  },
+  {
+    id: "nc-gig-space-force-one",
+    x: 1352,
+    y: 1218,
+    category: "gig",
+    name: { en: "Space Force One Crash Site", ru: "Крушение «Борта №1» (Дог-Таун)" },
+    district: { en: "Dogtown Combat Zone", ru: "Дог-Таун — Боевая зона" },
+    notes: {
+      en: "Smoldering wreckage of President Myers's orbital shuttle surrounded by Barghest patrols and scavengers.",
+      ru: "Обломки орбитального шаттла президента НСША Майерс в окружении патрулей «Баргеста» и мародёров.",
+    },
+  },
+  {
+    id: "nc-gig-cynosure",
+    x: 1468,
+    y: 1345,
+    category: "gig",
+    name: { en: "Militech Cynosure Bunker", ru: "Подземный комплекс «Циносура»" },
+    district: { en: "Dogtown Combat Zone", ru: "Дог-Таун — Боевая зона" },
+    notes: {
+      en: "Pre-DataKrash subterranean Militech AI research vault locked behind Blackwall-corrupted Cerberus security.",
+      ru: "Заброшенный подземный бункер ИИ «Милитеха» времён до ДатаКраша с обезумевшими системами безопасности за Чёрным заслоном.",
+    },
+  },
+  {
+    id: "nc-gig-drive-in",
+    x: 1932,
+    y: 628,
+    category: "gig",
+    name: { en: "Silver Pixel Cloud Drive-In", ru: "Автокинотеатр «Серебряный пиксель»" },
+    district: { en: "Westbrook — North Oak", ru: "Уэстбрук — Норт-Оук" },
+    notes: {
+      en: "Abandoned retro hillside drive-in theater overlooking Night City — classic quiet meeting ground for edgerunners.",
+      ru: "Заброшенный ретро-кинотеатр на холмах с видом на город — культовое тихое место для встреч наёмников.",
+    },
+  },
+  {
+    id: "nc-gig-edgewood",
+    x: 2340,
+    y: 1110,
+    category: "gig",
+    name: { en: "Edgewood Farm (The Hunt)", ru: "Ферма Эджвуд (Дело Ривера)" },
+    district: { en: "Eastern Badlands", ru: "Восточные Пустоши" },
+    notes: {
+      en: "Isolated desert barn ringed with automated turrets and landmines — site of NCPD detective River Ward's investigation.",
+      ru: "Уединённая пустынная ферма с турелями и минным полем — финал расследования детектива Ривера Уорда.",
+    },
+  },
+
+  // ==================== CANONICAL BARS & CLUBS (+6) ====================
+  {
+    id: "nc-atlantis",
+    x: 1568,
+    y: 632,
+    category: "club",
+    name: { en: "The Atlantis Club (2020s Legend)", ru: "Клуб «Атлантида» (Легенда 2020-х)" },
+    district: { en: "Westbrook — Japantown", ru: "Уэстбрук — Джапантаун" },
+    notes: {
+      en: "Historic 2020s merc bar frequented by Johnny Silverhand, Rogue, and Santiago — now an atmospheric backstreet haunt.",
+      ru: "Исторический бар наёмников 2020-х, где собирались Джонни Сильверхэнд, Бестия и Сантьяго.",
+    },
+  },
+  {
+    id: "nc-forlorn-hope",
+    x: 1278,
+    y: 355,
+    category: "club",
+    name: { en: "Forlorn Hope Bar (Cyberpunk RED)", ru: "Бар «Последняя надежда» (CPR)" },
+    district: { en: "Watson — Little China", ru: "Уотсон — Маленький Китай" },
+    notes: {
+      en: "Classic Cyberpunk RED solo & veteran tavern run by Marianne — no corp politics, strong synth-liquor, loyal regulars.",
+      ru: "Легендарная таверна ветеранов и соло из Cyberpunk RED: без корпоративных интриг, крепкий синт-алкоголь и надёжные контакты.",
+    },
+  },
+  {
+    id: "nc-empathy-club",
+    x: 1128,
+    y: 792,
+    category: "club",
+    name: { en: "Empathy Nightclub", ru: "Ночной клуб «Эмпатия»" },
+    district: { en: "City Center — Downtown", ru: "Центр города — Даунтаун" },
+    notes: {
+      en: "Upscale Downtown cyber-lounge and VIP netrunner hub packed with corporate execs, fixers, and private data-booths.",
+      ru: "Элитный клуб Даунтауна с VIP-залами, корпоративными клерками и скрытыми серверами для нетраннеров.",
+    },
+  },
+  {
+    id: "nc-7th-hell",
+    x: 1192,
+    y: 615,
+    category: "club",
+    name: { en: "7th Hell Nightclub", ru: "Клуб «Седьмой круг ада» (7th Hell)" },
+    district: { en: "City Center — Downtown", ru: "Центр города — Даунтаун" },
+    notes: {
+      en: "High-energy merc & bounty-hunter club owned by former solo Jack Mausser with back-room VIP booths.",
+      ru: "Шумный клуб наёмников и охотников за головами, принадлежащий бывшему соло Джеку Мауссеру.",
+    },
+  },
+  {
+    id: "nc-golden-pacific",
+    x: 1422,
+    y: 1252,
+    category: "club",
+    name: { en: "Golden Pacific Bar", ru: "Бар «Золотой Тихий»" },
+    district: { en: "Dogtown Combat Zone", ru: "Дог-Таун — Боевая зона" },
+    notes: {
+      en: "Smoky Barghest off-duty watering hole near the EBM Stadium where black-market deals change hands over cheap whiskey.",
+      ru: "Прокуренный бар у стадиона Дог-Тауна, где бойцы «Баргеста» и контрабандисты делят чёрный товар.",
+    },
+  },
+  {
+    id: "nc-capitan-caliente",
+    x: 1462,
+    y: 992,
+    category: "club",
+    name: { en: "Capitán Caliente Diner", ru: "Кафе «Капитан Кальенте»" },
+    district: { en: "Heywood — Vista del Rey", ru: "Хейвуд — Виста-дель-Рей" },
+    notes: {
+      en: "Iconic neon fast-food diner & 6th Street / Valentinos neutral hangout on the Heywood–Santo Domingo border.",
+      ru: "Культовая неоновая закусочная на стыке Хейвуда и Санто-Доминго — популярное место для тихих уличных встреч.",
+    },
+  },
+
+  // ==================== CANONICAL RIPPERDOCS (+4) ====================
+  {
+    id: "nc-fingers-clinic",
+    x: 1548,
+    y: 668,
+    category: "ripperdoc",
+    name: { en: "Fingers M.D. Clinic", ru: "Клиника Пальца (Fingers M.D.)" },
+    district: { en: "Westbrook — Japantown", ru: "Уэстбрук — Джапантаун" },
+    notes: {
+      en: "Notorious back-alley Jig-Jig Street ripperdoc dealing in secondhand doll implants and rare illegal cyberware.",
+      ru: "Скандально известная клиника на Джиг-Джиг Стрит: подержанные импланты кукол и редкий подпольный хром.",
+    },
+  },
+  {
+    id: "nc-charles-bucks",
+    x: 1402,
+    y: 325,
+    category: "ripperdoc",
+    name: { en: "Charles Bucks — Ripperdoc", ru: "Рипердок Чарльз Бакс" },
+    district: { en: "Watson — Kabuki", ru: "Уотсон — Кабуки" },
+    notes: {
+      en: "Shady Kabuki basement ripperdoc rumored to buy fresh chrome straight from local Scavenger crews.",
+      ru: "Подозрительный подвальный рипердок Кабуки со скрытой связью с местными мусорщиками.",
+    },
+  },
+  {
+    id: "nc-dogtown-farida",
+    x: 1382,
+    y: 1282,
+    category: "ripperdoc",
+    name: { en: "Farida Niaz — Dogtown Ripperdoc", ru: "Клиника Фариды Ниази (Рипердок)" },
+    district: { en: "Dogtown Combat Zone", ru: "Дог-Таун — Боевая зона" },
+    notes: {
+      en: "Top-tier black-market Dogtown surgeon installing experimental military-grade faceplates and iconic cyberware.",
+      ru: "Первоклассный хирург чёрного рынка Дог-Тауна: экспериментальные боевые импланты и поведенческие чипы.",
+    },
+  },
+  {
+    id: "nc-octavio-ripper",
+    x: 1715,
+    y: 1085,
+    category: "ripperdoc",
+    name: { en: "Octavio's Ripperdoc Clinic", ru: "Клиника рипердока Октавио" },
+    district: { en: "Santo Domingo — Arroyo", ru: "Санто-Доминго — Арройо" },
+    notes: {
+      en: "Reliable Arroyo ripperdoc stocking heavy gorilla-arms plating, shock absorbers, and industrial cyber-limbs.",
+      ru: "Надёжный рипердок Арройо: тяжёлая броня, амортизаторы и промышленные боевые киберконечности.",
+    },
+  },
+
+  // ==================== CANONICAL VENDORS & SHOPS (+6) ====================
+  {
+    id: "nc-2nd-amendment",
+    x: 1295,
+    y: 456,
+    category: "vendor",
+    name: { en: "2nd Amendment (Wilson's Gun Shop)", ru: "Оружейная Уилсона «Вторая поправка»" },
+    district: { en: "Watson — Little China", ru: "Уотсон — Маленький Китай" },
+    notes: {
+      en: "Robert Wilson's neighborhood gun shop & indoor shooting range inside Megabuilding H10.",
+      ru: "Оружейный магазин и тир Роберта Уилсона в мегабашне H10: пистолеты, обвесы и боеприпасы.",
+    },
+  },
+  {
+    id: "nc-yoko-netrunner",
+    x: 1495,
+    y: 438,
+    category: "vendor",
+    name: { en: "Yoko Tsuru — Netrunner Shop", ru: "Лавка нетраннера Йоко Цуру" },
+    district: { en: "Watson — Kabuki", ru: "Уотсон — Кабуки" },
+    notes: {
+      en: "Elite Kabuki netrunner vendor trading high-tier quickhacks, ICE breakers, and Militech Paraline cyberdecks.",
+      ru: "Топовый торговец-нетраннер в Кабуки: редкие скрипты, взломщики ЛЬДА и боевые кибердеки.",
+    },
+  },
+  {
+    id: "nc-avante-corp",
+    x: 1288,
+    y: 795,
+    category: "vendor",
+    name: { en: "Avante Luxury Boutique", ru: "Бутик «Аванте» (Люкс)" },
+    district: { en: "City Center — Corpo Plaza", ru: "Центр города — Корпо-Плаза" },
+    notes: {
+      en: "High-fashion armored neo-militarist executive suits and designer cyber-optics right on Corpo Plaza.",
+      ru: "Бронированные костюмы неомилитаризма и элитная корпоративная мода на Корпо-Плазе.",
+    },
+  },
+  {
+    id: "nc-coach-fred",
+    x: 1322,
+    y: 430,
+    category: "vendor",
+    name: { en: "Coach Fred's Melee & Gym", ru: "Зал Тренера Фреда (Ближний бой)" },
+    district: { en: "Watson — Little China", ru: "Уотсон — Маленький Китай" },
+    notes: {
+      en: "Underground boxing & melee ring running the Beat on the Brat fight circuit and selling custom blunt weapons.",
+      ru: "Ринг и лавка ближнего боя Тренера Фреда — центр подпольных кулачных боёв Найт-Сити.",
+    },
+  },
+  {
+    id: "nc-herold-arms",
+    x: 1432,
+    y: 1320,
+    category: "vendor",
+    name: { en: "Herold Lowe — Black Market Arms", ru: "Оружейник Херольд Лоу (Чёрный рынок)" },
+    district: { en: "Dogtown Combat Zone", ru: "Дог-Таун — Боевая зона" },
+    notes: {
+      en: "Dogtown Stadium weapons dealer smuggling iconic prototypes, tech sniper rifles, and banned Barghest hardware.",
+      ru: "Торговец редким оружием на стадионе Дог-Тауна: прототипы, умные винтовки и запрещённый арсенал «Баргеста».",
+    },
+  },
+  {
+    id: "nc-time-machine",
+    x: 1292,
+    y: 995,
+    category: "vendor",
+    name: { en: "Time Machine Records & Tech", ru: "Лавка «Машина времени»" },
+    district: { en: "Heywood — The Glen", ru: "Хейвуд — Глен" },
+    notes: {
+      en: "Cult analog vinyl, Samurai bootlegs, and vintage pre-Crash electronics shop beloved by rockerboys.",
+      ru: "Культовая лавка винила, редких записей «Самурая» и винтажной электроники для рокербоев.",
+    },
+  },
+
+  // ==================== CANONICAL CORPS, NCART METRO & LANDMARKS (+8) ====================
+  {
+    id: "nc-militech-hq",
+    x: 1238,
+    y: 738,
+    category: "corp",
+    name: { en: "Militech Tower HQ", ru: "Штаб-квартира «Милитех»" },
+    district: { en: "City Center — Corpo Plaza", ru: "Центр города — Корпо-Плаза" },
+    notes: {
+      en: "Armored NUSA defense megacorp fortress staring straight across Corpo Plaza at Arasaka Tower.",
+      ru: "Бронированный небоскрёб оружейного гиганта НСША, стоящий напротив Башни Арасаки.",
+    },
+  },
+  {
+    id: "nc-petrochem-hq",
+    x: 1395,
+    y: 678,
+    category: "corp",
+    name: { en: "Petrochem Corporate Tower", ru: "Башня «Петрохим»" },
+    district: { en: "City Center — Corpo Plaza", ru: "Центр города — Корпо-Плаза" },
+    notes: {
+      en: "CHOOH2 fuel monopoly headquarters controlling agribusiness syndicates and armed convoy routes.",
+      ru: "Штаб-квартира топливного монополиста CHOOH2, контролирующего агрокомплексы и вооружённые конвои.",
+    },
+  },
+  {
+    id: "nc-netwatch-node",
+    x: 1138,
+    y: 668,
+    category: "corp",
+    name: { en: "NetWatch Regional Node", ru: "Узел Сетевого Дозора (NetWatch)" },
+    district: { en: "City Center — Downtown", ru: "Центр города — Даунтаун" },
+    notes: {
+      en: "Blackwall monitoring fortress hunting rogue AIs, Voodoo Boys runners, and unlicensed deep-Net breaches.",
+      ru: "Укреплённый центр мониторинга Чёрного заслона — охота на дикие ИИ и нелегальных нетраннеров.",
+    },
+  },
+  {
+    id: "nc-ncart-corpo",
+    x: 1348,
+    y: 822,
+    category: "transit",
+    name: { en: "NCART Metro: Corpo Plaza", ru: "Метро NCART — Корпо-Плаза" },
+    district: { en: "City Center — Corpo Plaza", ru: "Центр города — Корпо-Плаза" },
+    notes: {
+      en: "Central elevated maglev interchange connecting every district line across Night City.",
+      ru: "Центральная пересадочная станция монорельса NCART, связывающая все линии Найт-Сити.",
+    },
+  },
+  {
+    id: "nc-ncart-watson",
+    x: 1228,
+    y: 378,
+    category: "transit",
+    name: { en: "NCART Metro: Med Center", ru: "Метро NCART — Медцентр" },
+    district: { en: "Watson — Little China", ru: "Уотсон — Маленький Китай" },
+    notes: {
+      en: "Major northern maglev terminal serving Little China, Kabuki, and Watson Medical Center.",
+      ru: "Крупный северный терминал метро NCART, обслуживающий Маленький Китай и Кабуки.",
+    },
+  },
+  {
+    id: "nc-ncart-japantown",
+    x: 1612,
+    y: 695,
+    category: "transit",
+    name: { en: "NCART Metro: Japantown South", ru: "Метро NCART — Джапантаун" },
+    district: { en: "Westbrook — Japantown", ru: "Уэстбрук — Джапантаун" },
+    notes: {
+      en: "Neon-drenched Westbrook metro station right beside Jig-Jig Street and Wakako's territory.",
+      ru: "Неоновая станция метро Уэстбрука рядом с Джиг-Джиг Стрит и владениями Вакако.",
+    },
+  },
+  {
+    id: "nc-ncart-glen",
+    x: 1308,
+    y: 932,
+    category: "transit",
+    name: { en: "NCART Metro: Glen North", ru: "Метро NCART — Глен" },
+    district: { en: "Heywood — The Glen", ru: "Хейвуд — Глен" },
+    notes: {
+      en: "Elevated Heywood maglev hub minutes from El Coyote Cojo, City Hall, and Reconciliation Park.",
+      ru: "Станция монорельса в Глене рядом с «Эль Койоте Кохо», мэрией и Парком Примирения.",
+    },
+  },
+  {
+    id: "nc-megabuilding-h8",
+    x: 1598,
+    y: 565,
+    category: "landmark",
+    name: { en: "Megabuilding H8 (Westbrook)", ru: "Мегабашня H8 (Уэстбрук)" },
+    district: { en: "Westbrook — Japantown", ru: "Уэстбрук — Джапантаун" },
+    notes: {
+      en: "Towering Tyger Claws-controlled residential arcology housing Clouds, illegal gambling floors, and sky-markets.",
+      ru: "Гигантская мегабашня под контролем «Тигриных когтей», внутри которой находятся «Облака» и подпольные рынки.",
     },
   },
 ]);
