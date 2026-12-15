@@ -154,9 +154,10 @@ describe("Starter Locations & 3D Pin Store", () => {
     assert.equal(getPinLodTier({ id: "nc-v-glen-apt", category: "safehouse" }), 3);
     assert.equal(getPinLodTier({ id: "nc-kabuki-market", category: "vendor" }), 3);
 
-    assert.equal(resolveCp2077IconColor("fixer", false), "#f6c453");
-    assert.equal(resolveCp2077IconColor("corp", false), "#ff4d63");
-    assert.equal(resolveCp2077IconColor("ripperdoc", false), "#4ce6ff");
+    assert.equal(resolveCp2077IconColor("fixer", false), "#ff2844");
+    assert.equal(resolveCp2077IconColor("corp", false), "#ff2844");
+    assert.equal(resolveCp2077IconColor("note", false), "#fcee0a");
+    assert.equal(resolveCp2077IconColor("ripperdoc", false), "#5efce8");
     assert.equal(resolveCp2077IconColor("ripperdoc", true), "#c084fc");
   });
 });

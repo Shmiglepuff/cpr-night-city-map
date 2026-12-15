@@ -46,13 +46,18 @@ const TIER_1_PIN_IDS = new Set([
  */
 export function resolveCp2077IconColor(categoryId, isGmOnly = false) {
   if (isGmOnly) return "#c084fc";
-  if (categoryId === "fixer" || categoryId === "gig" || categoryId === "note") {
-    return "#f6c453";
+  if (categoryId === "gig" || categoryId === "note") {
+    return "#fcee0a";
   }
-  if (categoryId === "gang" || categoryId === "corp") {
-    return "#ff4d63";
+  if (
+    categoryId === "fixer" ||
+    categoryId === "gang" ||
+    categoryId === "corp" ||
+    categoryId === "club"
+  ) {
+    return "#ff2844";
   }
-  return "#4ce6ff";
+  return "#5efce8";
 }
 
 /**
@@ -251,9 +256,20 @@ function drawFlatCp2077Glyph(ctx, categoryId, color) {
   ctx.restore();
 }
 
+function drawChamferSquare(ctx, cx, cy, r, cut) {
+  ctx.beginPath();
+  ctx.moveTo(cx - r, cy - r);
+  ctx.lineTo(cx + r, cy - r);
+  ctx.lineTo(cx + r, cy + r - cut);
+  ctx.lineTo(cx + r - cut, cy + r);
+  ctx.lineTo(cx - r, cy + r);
+  ctx.closePath();
+}
+
 /**
- * Create a cached 128x128 flat frameless Cyberpunk 2077 icon texture with a
- * subtle dark backdrop blur so thin glyphs stay razor-sharp over the red city.
+ * Create a cached 128x128 crisp Cyberpunk 2077 chamfered tactical square badge
+ * (iconic crimson `#ff2844`, electric yellow `#fcee0a`, or dark-teal `#5efce8`
+ * matching the official CDPR Night City 3D promo map!).
  */
 function createFlatIconTexture(THREE, categoryId, colorHex, isSelected) {
   const size = 128;
@@ -264,25 +280,49 @@ function createFlatIconTexture(THREE, categoryId, colorHex, isSelected) {
 
   const cx = size / 2;
   const cy = size / 2;
+  const isSolidRed = colorHex === "#ff2844";
+  const isSolidYellow = colorHex === "#fcee0a";
 
-  // Clean matte dark-slate circular backdrop with hairline ring so thin icons pop crisply
+  // Subtle dark contact shadow behind badge
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, 42, 0, Math.PI * 2);
-  ctx.fillStyle = isSelected ? "rgba(12, 24, 34, 0.95)" : "rgba(8, 18, 26, 0.84)";
+  ctx.shadowColor = "rgba(4, 10, 16, 0.85)";
+  ctx.shadowBlur = 12;
+  drawChamferSquare(ctx, cx, cy, 38, 12);
+  ctx.fillStyle = isSelected
+    ? "#ff2844"
+    : isSolidRed
+      ? "#e61f3b"
+      : isSolidYellow
+        ? "#fcee0a"
+        : "rgba(9, 24, 34, 0.92)";
   ctx.fill();
-  ctx.lineWidth = isSelected ? 3.5 : 2.2;
-  ctx.strokeStyle = isSelected ? "#ffffff" : colorHex;
-  ctx.globalAlpha = isSelected ? 0.96 : 0.62;
+  ctx.restore();
+
+  // Crisp edge outline
+  ctx.save();
+  drawChamferSquare(ctx, cx, cy, 38, 12);
+  ctx.lineWidth = isSelected ? 4.5 : 2.6;
+  ctx.strokeStyle = isSelected
+    ? "#ffffff"
+    : isSolidRed || isSolidYellow
+      ? "rgba(255, 255, 255, 0.45)"
+      : colorHex;
   ctx.stroke();
   ctx.restore();
 
+  // Crisp thin minimalist vector glyph inside badge
+  const glyphColor = isSelected
+    ? "#ffffff"
+    : isSolidRed
+      ? "#ffffff"
+      : isSolidYellow
+        ? "#0a0e14"
+        : colorHex;
+
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.scale(0.84, 0.84);
-  ctx.shadowColor = colorHex;
-  ctx.shadowBlur = isSelected ? 10 : 5;
-  drawFlatCp2077Glyph(ctx, categoryId, isSelected ? "#ffffff" : colorHex);
+  ctx.scale(0.76, 0.76);
+  drawFlatCp2077Glyph(ctx, categoryId, glyphColor);
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -292,28 +332,42 @@ function createFlatIconTexture(THREE, categoryId, colorHex, isSelected) {
 }
 
 /**
- * Create a razor-clean, minimal frameless floating text label (shown on hover,
- * select, or tight street zoom — zero heavy black boxes!).
+ * Create an iconic CDPR Cyberpunk 2077 crimson/obsidian chamfered label pill
+ * (just like the sharp red `V's apartment` callout tag on the promo map!).
  */
-function createMinimalLabelTexture(THREE, title, colorHex, isSelected) {
+function createMinimalLabelTexture(THREE, title, _colorHex, isSelected) {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
-  canvas.height = 72;
+  canvas.height = 76;
   const ctx = canvas.getContext("2d");
 
-  const text = String(title || "Marker").slice(0, 34).toUpperCase();
-  ctx.font = '600 24px "Tektur", "Segoe UI", sans-serif';
+  const text = String(title || "Marker").slice(0, 32).toUpperCase();
+  ctx.font = '700 24px "Tektur", "Segoe UI", sans-serif';
+  const metrics = ctx.measureText(text);
+  const pillW = Math.min(492, Math.max(150, metrics.width + 44));
+  const pillH = 48;
+  const x0 = (512 - pillW) / 2;
+  const y0 = (76 - pillH) / 2;
+  const cut = 11;
+
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x0 + pillW, y0);
+  ctx.lineTo(x0 + pillW, y0 + pillH - cut);
+  ctx.lineTo(x0 + pillW - cut, y0 + pillH);
+  ctx.lineTo(x0, y0 + pillH);
+  ctx.closePath();
+
+  ctx.fillStyle = isSelected ? "#ff2844" : "rgba(10, 22, 32, 0.92)";
+  ctx.fill();
+  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = isSelected ? "#fcee0a" : "#ff2844";
+  ctx.stroke();
+
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-
-  // Crisp dark-navy text halo instead of a heavy box
-  ctx.lineWidth = 7;
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = "rgba(8, 18, 26, 0.94)";
-  ctx.strokeText(text, 256, 36, 488);
-
-  ctx.fillStyle = isSelected ? "#ffffff" : "#eef6fc";
-  ctx.fillText(text, 256, 36, 488);
+  ctx.fillStyle = isSelected ? "#ffffff" : "#f4fbff";
+  ctx.fillText(text, 256, 39, pillW - 22);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -322,49 +376,111 @@ function createMinimalLabelTexture(THREE, title, colorHex, isSelected) {
 }
 
 /**
- * Unified Cyberpunk 2077 holographic district typography (strict cohesive
- * pale-cyan/red HUD lettering — zero rainbow circus labels!).
+ * Official CDPR Cyberpunk 2077 Electric-Yellow Cut-Corner District Callout
+ * Banners with crisp vertical hairline leader stems (`CITY CENTER`, `WATSON`,
+ * `WESTBROOK`, `HEYWOOD`, `SANTO DOMINGO`, `PACIFICA`, `MORRO ROCK`, `BADLANDS`).
  */
 export function buildDistrictHoloLabels(THREE, lang = "en") {
   const group = new THREE.Group();
   group.name = "DistrictHoloLabels";
   const disposables = [];
+  const fadeMaterials = [];
 
   for (const d of DISTRICT_LABELS) {
     const canvas = document.createElement("canvas");
     canvas.width = 512;
-    canvas.height = 84;
+    canvas.height = 104;
     const ctx = canvas.getContext("2d");
     const text = (d[lang] ?? d.en).toUpperCase();
 
-    ctx.font = '700 30px "Tektur", "Rubik", "Segoe UI", sans-serif';
+    ctx.font = '800 34px "Tektur", "Rubik", "Segoe UI", sans-serif';
+    const textW = ctx.measureText(text).width;
+    const boxW = Math.min(488, Math.max(210, textW + 54));
+    const boxH = 68;
+    const x0 = (512 - boxW) / 2;
+    const y0 = (104 - boxH) / 2;
+    const cut = 15;
+
+    // Iconic solid Cyberpunk Yellow chamfered cut-corner callout plate!
+    ctx.save();
+    ctx.shadowColor = "rgba(4, 10, 18, 0.72)";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x0 + boxW, y0);
+    ctx.lineTo(x0 + boxW, y0 + boxH - cut);
+    ctx.lineTo(x0 + boxW - cut, y0 + boxH);
+    ctx.lineTo(x0, y0 + boxH);
+    ctx.closePath();
+    ctx.fillStyle = "#fcee0a";
+    ctx.fill();
+    ctx.restore();
+
+    // Bold jet-black condensed district title
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.lineWidth = 7;
-    ctx.strokeStyle = "rgba(8, 19, 27, 0.92)";
-    ctx.strokeText(text, 256, 42);
-    ctx.fillStyle = "rgba(232, 242, 250, 0.88)";
-    ctx.fillText(text, 256, 42);
+    ctx.fillStyle = "#0a0e14";
+    ctx.fillText(text, 256, 54, boxW - 28);
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     const mat = new THREE.SpriteMaterial({
       map: tex,
       transparent: true,
-      opacity: 0.82,
+      opacity: 0.96,
       depthTest: false,
     });
-    const sprite = new THREE.Sprite(mat);
+
     const pos = pixelToWorld(d.x + d.width / 2, d.y);
-    sprite.position.set(pos.x, 10.2, pos.z);
-    sprite.scale.set(17.5, 2.9, 1);
-    sprite.renderOrder = 1;
+    const labelY = d.id === "city-center" ? 26.5 : d.id === "badlands" || d.id === "morro-rock" ? 15.5 : 20.5;
+
+    const sprite = new THREE.Sprite(mat);
+    sprite.position.set(pos.x, labelY, pos.z);
+    sprite.scale.set(22.0, 4.45, 1);
+    sprite.renderOrder = 30;
     group.add(sprite);
-    disposables.push(tex, mat);
+
+    // Crisp 1px vertical yellow callout leader line dropping straight into the district
+    const lineGeom = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(pos.x, 2.2, pos.z),
+      new THREE.Vector3(pos.x, labelY - 1.9, pos.z),
+    ]);
+    const lineMat = new THREE.LineBasicMaterial({
+      color: 0xfcee0a,
+      transparent: true,
+      opacity: 0.85,
+    });
+    const line = new THREE.Line(lineGeom, lineMat);
+    line.renderOrder = 15;
+    group.add(line);
+
+    // Tiny glowing yellow anchor point at the base of the leader stem
+    const dotGeom = new THREE.SphereGeometry(0.32, 8, 8);
+    const dotMat = new THREE.MeshBasicMaterial({
+      color: 0xfcee0a,
+      transparent: true,
+      opacity: 0.95,
+    });
+    const dot = new THREE.Mesh(dotGeom, dotMat);
+    dot.position.set(pos.x, 2.2, pos.z);
+    group.add(dot);
+
+    fadeMaterials.push(
+      { mat, base: 0.96 },
+      { mat: lineMat, base: 0.85 },
+      { mat: dotMat, base: 0.95 },
+    );
+    disposables.push(tex, mat, lineGeom, lineMat, dotGeom, dotMat);
   }
 
   return {
     group,
+    setFade(alpha) {
+      group.visible = alpha > 0.02;
+      if (alpha > 0.02) {
+        for (const f of fadeMaterials) f.mat.opacity = f.base * alpha;
+      }
+    },
     dispose() {
       for (const item of disposables) item.dispose?.();
     },

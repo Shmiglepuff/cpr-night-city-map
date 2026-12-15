@@ -79,7 +79,7 @@ class NightCity3DOverlay {
     this.selectedPinId = null;
     this.movingPinId = null;
     this.isTopView = false;
-    this.mapStyle = "satellite";
+    this.mapStyle = "diorama";
     this.searchOpen = false;
     this.searchQuery = "";
     this.activeCategory = "all";
@@ -285,7 +285,7 @@ class NightCity3DOverlay {
       <div class="ncm3d-viewport" data-ncm3d-viewport style="position:absolute;inset:0;"></div>
 
       <div class="ncm3d-hud-top-left" style="position:absolute;top:14px;left:16px;z-index:10;pointer-events:none;">
-        <span class="ncm3d-logo">NIGHT CITY <span class="ncm3d-logo-tag">3D</span></span>
+        <span class="ncm3d-logo">NIGHT CITY_ <span class="ncm3d-logo-tag">3D</span></span>
       </div>
 
       <div class="ncm3d-hud-top-right" role="toolbar" aria-label="${esc("CPR_NCM.controls.openMap")}" style="position:absolute;top:14px;right:16px;z-index:10;display:flex;gap:6px;align-items:center;">
@@ -479,13 +479,21 @@ class NightCity3DOverlay {
       return;
     }
     if (action === "toggleMapStyle") {
-      this.mapStyle = this.mapStyle === "satellite" ? "tactical" : "satellite";
+      this.mapStyle =
+        this.mapStyle === "diorama"
+          ? "satellite"
+          : this.mapStyle === "satellite"
+            ? "tactical"
+            : "diorama";
       const nextImg =
         this.mapStyle === "tactical" ? TACTICAL_MAP_IMAGE : DEFAULT_MAP_IMAGE;
-      this.engine?.setMapImage(`${nextImg}?v=${MAP_ASSET_VERSION}`);
+      this.engine?.setMapImage(
+        `${nextImg}?v=${MAP_ASSET_VERSION}`,
+        this.mapStyle === "diorama",
+      );
       this.rootEl
         ?.querySelector('[data-ncm-act="toggleMapStyle"]')
-        ?.classList.toggle("is-active", this.mapStyle === "tactical");
+        ?.classList.toggle("is-active", this.mapStyle !== "diorama");
       return;
     }
     if (action === "toggleAngle") {

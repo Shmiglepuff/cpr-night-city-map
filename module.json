@@ -2,7 +2,7 @@
   "id": "cpr-night-city-map",
   "title": "Night City 3D Interactive Map (Cyberpunk RED)",
   "description": "Real-time Three.js WebGL2 3D Night City interactive map for Cyberpunk RED in Foundry VTT v14. Features deep zoom with Cyberpunk 2077 automatic 3D skyline tilt, 2,500+ glowing GPU-instanced 3D buildings, bespoke 3D landmarks (Arasaka Tower, Corpo Plaza, Megabuildings, Morro Rock Spaceport & bridge, Dogtown EBM Stadium & Black Sapphire), flying AV traffic, interactive 3D holographic pins, Foundry document links, and multiplayer 3D radar pings.",
-  "version": "3.6.0",
+  "version": "4.0.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14.361",
@@ -47,7 +47,7 @@
   "socket": true,
   "url": "https://github.com/Shmiglepuff/cpr-night-city-map",
   "manifest": "https://github.com/Shmiglepuff/cpr-night-city-map/releases/latest/download/module.json",
-  "download": "https://github.com/Shmiglepuff/cpr-night-city-map/releases/download/v3.6.0/cpr-night-city-map.zip",
+  "download": "https://github.com/Shmiglepuff/cpr-night-city-map/releases/download/v4.0.0/cpr-night-city-map.zip",
   "readme": "https://github.com/Shmiglepuff/cpr-night-city-map/blob/main/README.md",
   "bugs": "https://github.com/Shmiglepuff/cpr-night-city-map/issues",
   "license": "LICENSE"

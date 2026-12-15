@@ -48,7 +48,7 @@
   position: fixed;
   inset: 0;
   z-index: 95;
-  background: #08131b;
+  background: #0f1a24;
   overflow: hidden;
   user-select: none;
   color: #edf4ff;
@@ -90,21 +90,21 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.35rem 0.75rem;
-  background: rgb(6 10 18 / 76%);
-  border: 1px solid rgb(0 240 255 / 32%);
-  backdrop-filter: blur(8px);
+  padding: 0.42rem 0.9rem;
+  background: #fcee0a;
+  border: 1px solid #fcee0a;
   font-family: var(--cpr-font-pause, "Tektur"), "Segoe UI", sans-serif;
-  font-size: 0.88rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: #fcee0a;
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  font-size: 0.94rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #0a0e14;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 48%);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
 }
 
 .ncm3d-logo-tag {
-  padding: 0.05rem 0.35rem;
-  background: #ff003c;
+  padding: 0.06rem 0.36rem;
+  background: #ff2844;
   color: #fff;
   font-size: 0.7rem;
   letter-spacing: 0.08em;

@@ -62,8 +62,8 @@ export class NightCity3DEngine {
     const height = Math.max(240, this.container.clientHeight || window.innerHeight);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0a131a);
-    this.scene.fog = new THREE.FogExp2(0x0a131a, 0.00135);
+    this.scene.background = new THREE.Color(0x0f1a24);
+    this.scene.fog = new THREE.FogExp2(0x0f1a24, 0.0014);
 
     this.camera = new THREE.PerspectiveCamera(46, width / height, 0.5, 900);
 
@@ -133,7 +133,7 @@ export class NightCity3DEngine {
         texture.anisotropy = Math.min(16, this.renderer.capabilities.getMaxAnisotropy());
 
         this._groundTexture = texture;
-        this._terrain = buildNightCityTerrain(THREE, texture);
+        this._terrain = buildNightCityTerrain(THREE, texture, texture.image);
         this.scene.add(this._terrain.group);
         this._landmarks?.setMapTexture?.(texture);
 
@@ -168,8 +168,9 @@ export class NightCity3DEngine {
    *
    * @param {string} url
    */
-  setMapImage(url) {
+  setMapImage(url, dioramaMode = true) {
     if (!url || this._disposed) return;
+    this._terrain?.setDioramaMode?.(dioramaMode);
     const loader = new THREE.TextureLoader();
     loader.load(url, (texture) => {
       if (this._disposed) {
@@ -319,16 +320,11 @@ export class NightCity3DEngine {
       this.cameraRig.currentDistance,
     );
 
-    // Smoothly fade district holotext out as camera dives into 3D street skyline
-    if (this._districtLabels?.group) {
+    // Smoothly fade yellow CDPR district callout banners + vertical stems out when diving into street level
+    if (this._districtLabels?.setFade) {
       const dist = this.cameraRig.currentDistance;
-      const alpha = Math.max(0, Math.min(1, (dist - 58) / 34));
-      this._districtLabels.group.visible = alpha > 0.02;
-      if (alpha > 0.02) {
-        for (const sprite of this._districtLabels.group.children) {
-          sprite.material.opacity = 0.86 * alpha;
-        }
-      }
+      const alpha = Math.max(0, Math.min(1, (dist - 62) / 30));
+      this._districtLabels.setFade(alpha);
     }
 
     this.renderer.render(this.scene, this.camera);

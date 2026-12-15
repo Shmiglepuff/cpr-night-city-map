@@ -126,19 +126,19 @@ function buildMorroRockAndBridge(THREE, mats, animatedParts) {
 
   group.add(port);
 
-  // Cable-stayed bay bridge pixel-aligned straight along the photorealistic satellite causeway
+  // Cable-stayed bay bridge in glowing electric Cyberpunk Yellow roadway + mint-teal pylons!
   const bridgeStart = pixelToWorld(822, 704);
   const bridgeEnd = pixelToWorld(1078, 704);
   const bridgeLen = bridgeEnd.x - bridgeStart.x;
   const bridgeCenterX = (bridgeStart.x + bridgeEnd.x) / 2;
 
-  addPart(THREE, group, new THREE.BoxGeometry(bridgeLen, 0.22, 1.04), mats.concrete, bridgeCenterX, 0.72, bridgeStart.z);
-  addPart(THREE, group, new THREE.BoxGeometry(bridgeLen, 0.04, 0.12), mats.amberAccent, bridgeCenterX, 0.85, bridgeStart.z);
+  addPart(THREE, group, new THREE.BoxGeometry(bridgeLen, 0.24, 1.15), mats.amberAccent, bridgeCenterX, 0.72, bridgeStart.z);
+  addPart(THREE, group, new THREE.BoxGeometry(bridgeLen, 0.08, 1.32), mats.concrete, bridgeCenterX, 0.58, bridgeStart.z);
 
   const cableMat = new THREE.LineBasicMaterial({
-    color: 0xb0bcc6,
+    color: 0x66ffea,
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.48,
   });
 
   for (const frac of [0.24, 0.5, 0.76]) {
@@ -293,17 +293,54 @@ function buildCorpoSkylineCluster(THREE, mats) {
 }
 
 /**
- * Subtle Badlands nomad communications mast (keeps the real satellite solar farms unobstructed!).
+ * Glowing mint-turquoise Biotechnica Flats / Badlands geometric solar mosaic
+ * (iconic glowing cyan panel grid matching the CDPR Night City promo map!).
  */
 function buildBadlandsOutpost(THREE, mats) {
-  const pos = pixelToWorld(2298, 930);
+  const pos = pixelToWorld(2165, 1185);
   const group = new THREE.Group();
   group.position.set(pos.x, 0, pos.z);
 
-  addPart(THREE, group, new THREE.CylinderGeometry(0.04, 0.12, 5.2, 6), mats.steel, 0, 2.6, 0);
-  addPart(THREE, group, new THREE.BoxGeometry(1.4, 0.7, 1.0), mats.concrete, 1.2, 0.35, 0.4);
+  // Iconic glowing turquoise Biotechnica / Badlands mosaic greenhouse & solar blocks!
+  const glowingPanel = new THREE.MeshBasicMaterial({
+    color: 0x3efae0,
+    transparent: true,
+    opacity: 0.82,
+  });
+  const softPanel = new THREE.MeshBasicMaterial({
+    color: 0x1cc8b8,
+    transparent: true,
+    opacity: 0.72,
+  });
 
-  return { group, exclusion: { x: pos.x, z: pos.z, radius: 3.5 } };
+  for (let row = 0; row < 7; row += 1) {
+    for (let col = 0; col < 8; col += 1) {
+      if ((row + col) % 7 === 0) continue; // Natural staggered mosaic edge like CDPR map!
+      const p = new THREE.Mesh(
+        new THREE.BoxGeometry(1.65, 0.12, 1.25),
+        (row + col) % 2 === 0 ? glowingPanel : softPanel,
+      );
+      p.position.set(col * 2.15 - 7.5, 0.1, row * 1.65 - 5.0);
+      p.rotation.y = -0.32;
+      group.add(p);
+    }
+  }
+
+  // Northern Badlands solar collector grid near the canyon highway
+  const north = pixelToWorld(2250, 235);
+  const nGroup = new THREE.Group();
+  nGroup.position.set(north.x - pos.x, 0, north.z - pos.z);
+  for (let r = 0; r < 3; r += 1) {
+    for (let c = 0; c < 4; c += 1) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.95), softPanel);
+      p.position.set(c * 1.85 - 2.8, 0.2, r * 1.35 - 1.35);
+      p.rotation.y = -0.22;
+      nGroup.add(p);
+    }
+  }
+  group.add(nGroup);
+
+  return { group, exclusion: { x: pos.x, z: pos.z, radius: 6.5 } };
 }
 
 /**
@@ -317,32 +354,32 @@ export function buildNightCityLandmarks(THREE) {
 
   const archMaterials = [
     createHoloArchMaterial(THREE, {
-      baseColor: 0x181d23,
-      roofColor: 0x333a44,
-      rimColor: 0xa4b6c8,
+      baseColor: 0x139896,
+      roofColor: 0x62ffe8,
+      rimColor: 0x9cfff2,
       facadeStyle: 0,
     }),
     createHoloArchMaterial(THREE, {
-      baseColor: 0x252a32,
-      roofColor: 0x454d58,
-      rimColor: 0xadbacc,
+      baseColor: 0x1ca8a4,
+      roofColor: 0x6cffec,
+      rimColor: 0xa4fff4,
       facadeStyle: 1,
     }),
     createHoloArchMaterial(THREE, {
-      baseColor: 0x22262d,
-      roofColor: 0x3c434d,
-      rimColor: 0x909da9,
+      baseColor: 0x168d90,
+      roofColor: 0x4ef0da,
+      rimColor: 0x86faea,
       facadeStyle: 1,
     }),
     createHoloArchMaterial(THREE, {
-      baseColor: 0x1e232a,
-      roofColor: 0x363d47,
-      rimColor: 0x98a6b5,
+      baseColor: 0x127882,
+      roofColor: 0x42decb,
+      rimColor: 0x7af5e6,
       facadeStyle: 3,
     }),
     createHoloArchMaterial(THREE, {
-      baseColor: 0x9aa4ae,
-      roofColor: 0xd0d8e0,
+      baseColor: 0x72f0e2,
+      roofColor: 0xb8fff6,
       rimColor: 0xffffff,
       facadeStyle: 3,
     }),
@@ -356,9 +393,9 @@ export function buildNightCityLandmarks(THREE) {
     concrete: concreteArch.material,
     darkMetal: darkMetalArch.material,
     titanium: titaniumArch.material,
-    crimsonAccent: new THREE.MeshBasicMaterial({ color: 0xff3b58 }),
-    amberAccent: new THREE.MeshBasicMaterial({ color: 0xf4b94b }),
-    cyanAccent: new THREE.MeshBasicMaterial({ color: 0x4fd8eb }),
+    crimsonAccent: new THREE.MeshBasicMaterial({ color: 0xff2844 }),
+    amberAccent: new THREE.MeshBasicMaterial({ color: 0xfcee0a }),
+    cyanAccent: new THREE.MeshBasicMaterial({ color: 0x66ffea }),
   };
 
   for (const built of [

@@ -13,7 +13,7 @@
 
 import { createSeededRng } from "./city-textures.js";
 
-const OCEAN_VOID_HEX = 0x0a131a;
+const OCEAN_VOID_HEX = 0x0f1a24;
 
 /* -------------------------------------------------------------------------- */
 /*  1. Clean Multi-Finish Architectural Obsidian-Graphite Shader              */
@@ -64,15 +64,15 @@ const ARCH_BUILDING_FRAGMENT = /* glsl */ `
     vec3 V = normalize(cameraPosition - vWorldPos);
     float fresnel = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 2.85);
 
-    // Crisp sculptural 3-point studio lighting so setbacks, buttresses & roof units pop
-    vec3 keyDir = normalize(vec3(-0.56, 0.74, 0.44));
-    vec3 fillDir = normalize(vec3(0.68, 0.42, -0.45));
+    // Crisp sculptural studio lighting matching CDPR's luminous mint-cyan 3D Night City promo map!
+    vec3 keyDir = normalize(vec3(-0.58, 0.76, 0.42));
+    vec3 fillDir = normalize(vec3(0.66, 0.42, -0.44));
     float keyLight = max(dot(N, keyDir), 0.0);
     float fillLight = max(dot(N, fillDir), 0.0);
     bool isRoof = N.y > 0.65;
 
-    // Grounded neutral ambient occlusion at street seam + gentle upward tonal lift
-    float baseAO = mix(0.54, 1.0, smoothstep(0.0, 0.20, clamp(vLocalY, 0.0, 1.0)));
+    // Deep dramatic teal-navy crevice Ambient Occlusion at street base + bright mint crown lift!
+    float baseAO = mix(0.28, 1.0, smoothstep(0.0, 0.28, clamp(vLocalY, 0.0, 1.0)));
     float heightLift = smoothstep(0.0, 1.0, clamp(vLocalY, 0.0, 1.0));
 
     vec3 baseCol = uBaseColor * vTint;
@@ -80,47 +80,51 @@ const ARCH_BUILDING_FRAGMENT = /* glsl */ `
 
     vec3 col;
     if (isRoof) {
-      // Crisp, spotless matte graphite-titanium rooftop planes with subtle penthouse depth
-      col = roofCol * (0.70 + keyLight * 0.38) * mix(0.86, 1.08, heightLift);
-      col += uRimColor * fresnel * 0.16;
+      // Bright luminous mint-aquamarine architectural rooftops catching overhead cyan glow!
+      col = roofCol * (0.76 + keyLight * 0.42) * mix(0.84, 1.15, heightLift);
+      col += uRimColor * fresnel * 0.26;
     } else {
-      float shade = 0.48 + keyLight * 0.64 + fillLight * 0.25;
-      col = baseCol * shade * baseAO * mix(0.78, 1.14, heightLift);
+      // Rich deep petrol-teal shadow side vs luminous turquoise-mint sunlit facade!
+      float shade = 0.24 + keyLight * 0.88 + fillLight * 0.22;
+      col = baseCol * shade * baseAO * mix(0.66, 1.24, heightLift);
 
       float horiz = abs(N.x) > abs(N.z) ? vWorldPos.z : vWorldPos.x;
 
       if (uFacadeStyle < 0.5) {
-        // Style 0: Smoked Corporate Curtain-Wall Glass (crisp vertical mullions + sleek floor bands)
-        float fy = abs(fract(vWorldPos.y * 2.2) - 0.5);
+        // Style 0: Corporate Curtain-Wall Glass (crisp vertical mullions + sleek floor bands)
+        float fy = abs(fract(vWorldPos.y * 2.3) - 0.5);
         float fx = abs(fract(horiz * 3.4) - 0.5);
         float spandrel = smoothstep(0.0, 0.14, fy);
         float mullion = smoothstep(0.0, 0.12, fx);
-        col *= mix(0.82, 1.04, spandrel * 0.65 + mullion * 0.35);
-        // Subtle directional glass specular sheen on sunlit faces
+        col *= mix(0.76, 1.08, spandrel * 0.65 + mullion * 0.35);
         vec3 H = normalize(keyDir + V);
-        float glassSpec = pow(max(dot(N, H), 0.0), 28.0);
-        col += uRimColor * glassSpec * 0.18 * spandrel;
+        float glassSpec = pow(max(dot(N, H), 0.0), 22.0);
+        col += uRimColor * glassSpec * 0.30 * spandrel;
       } else if (uFacadeStyle < 1.5) {
-        // Style 1: Ribbed Brutalist Architectural Concrete (bold deep floor ledges + panel seams)
-        float fy = fract(vWorldPos.y * 1.45);
-        float ledge = smoothstep(0.0, 0.14, fy) * (1.0 - smoothstep(0.82, 0.96, fy));
+        // Style 1: Ribbed Brutalist Concrete (deep teal horizontal cornice bands)
+        float fy = fract(vWorldPos.y * 1.5);
+        float ledge = smoothstep(0.0, 0.15, fy) * (1.0 - smoothstep(0.80, 0.96, fy));
         float panel = smoothstep(0.0, 0.08, abs(fract(horiz * 1.6) - 0.5));
-        col *= mix(0.78, 1.05, ledge) * mix(0.92, 1.02, panel);
+        col *= mix(0.72, 1.08, ledge) * mix(0.90, 1.03, panel);
       } else if (uFacadeStyle < 2.5) {
-        // Style 2: Terraced Urban Residential/Commercial (crisp horizontal balcony bays)
+        // Style 2: Terraced Urban Residential/Commercial (crisp balcony bays)
         float fy = fract(vWorldPos.y * 2.6);
         float bay = smoothstep(0.08, 0.24, fy) * (1.0 - smoothstep(0.72, 0.88, fy));
         float divider = smoothstep(0.0, 0.10, abs(fract(horiz * 2.2) - 0.5));
-        col *= mix(0.80, 1.04, bay) * mix(0.88, 1.02, divider);
+        col *= mix(0.74, 1.08, bay) * mix(0.86, 1.04, divider);
       } else {
-        // Style 3: Industrial Corrugated Cladding & Concrete (vertical steel ribs)
+        // Style 3: Industrial Ribbed Steel & Concrete
         float rib = 0.5 + 0.5 * sin(horiz * 16.0);
         float band = smoothstep(0.0, 0.12, abs(fract(vWorldPos.y * 1.1) - 0.5));
-        col *= mix(0.88, 1.06, rib) * mix(0.86, 1.02, band);
+        col *= mix(0.82, 1.08, rib) * mix(0.84, 1.04, band);
       }
 
-      // Whisper-crisp cool platinum Fresnel architectural edge highlight
-      col += uRimColor * fresnel * (uFacadeStyle < 0.5 ? 0.22 : 0.14) * (0.4 + 0.6 * heightLift);
+      // Subtle warm electric-yellow highway reflection kissing the street-level base!
+      float yellowBounce = exp(-max(vWorldPos.y, 0.0) * 1.15) * (0.4 + 0.6 * fillLight);
+      col += vec3(0.95, 0.86, 0.12) * yellowBounce * 0.10;
+
+      // Crisp luminous mint-cyan Fresnel edge highlight defining every architectural silhouette!
+      col += uRimColor * fresnel * (uFacadeStyle < 0.5 ? 0.34 : 0.24) * (0.45 + 0.55 * heightLift);
     }
 
     float dist = length(cameraPosition - vWorldPos);
@@ -134,15 +138,15 @@ const ARCH_BUILDING_FRAGMENT = /* glsl */ `
 `;
 
 /**
- * Create a clean monochromatic architectural obsidian-graphite `ShaderMaterial`
+ * Create a luminous CDPR mint-turquoise / deep-teal 3D architectural `ShaderMaterial`
  * with configurable facade finish (`0`=glass, `1`=brutalist, `2`=terraced, `3`=industrial).
  */
 export function createHoloArchMaterial(
   THREE,
   {
-    baseColor = 0x22262c,
-    roofColor = 0x3b414a,
-    rimColor = 0x9aa8b8,
+    baseColor = 0x1aa8a6,
+    roofColor = 0x5ffce6,
+    rimColor = 0x86fff0,
     facadeStyle = 0,
   } = {},
 ) {
@@ -151,7 +155,7 @@ export function createHoloArchMaterial(
     uRoofColor: { value: new THREE.Color(roofColor) },
     uRimColor: { value: new THREE.Color(rimColor) },
     uFogColor: { value: new THREE.Color(OCEAN_VOID_HEX) },
-    uFogDensity: { value: 0.00135 },
+    uFogDensity: { value: 0.0014 },
     uFacadeStyle: { value: facadeStyle },
   };
   const material = new THREE.ShaderMaterial({
@@ -481,34 +485,34 @@ export function buildInstancedSkyline(THREE, buildingList) {
 
   const archetypes = createSkyscraperArchetypes(THREE);
 
-  // 4 distinct clean monochrome obsidian-graphite / titanium facade finish materials
+  // 4 distinct CDPR luminous mint-turquoise / deep-teal architectural finishes!
   const styleMaterials = [
-    // 0: Smoked Corporate Glass
+    // 0: Luminous Mint-Cyan Corporate Glass
     createHoloArchMaterial(THREE, {
-      baseColor: 0x1c2128,
-      roofColor: 0x38404a,
-      rimColor: 0xa6b8ca,
+      baseColor: 0x169e9c,
+      roofColor: 0x62ffe8,
+      rimColor: 0x96fff2,
       facadeStyle: 0,
     }),
-    // 1: Brutalist Architectural Concrete
+    // 1: Sculpted Teal-Emerald Brutalist Concrete
     createHoloArchMaterial(THREE, {
-      baseColor: 0x24282e,
-      roofColor: 0x3f454e,
-      rimColor: 0x94a2b0,
+      baseColor: 0x1b8e90,
+      roofColor: 0x52f2dc,
+      rimColor: 0x80fae8,
       facadeStyle: 1,
     }),
-    // 2: Urban Terraced Concrete/Steel
+    // 2: Bright Aquamarine Urban Terraces
     createHoloArchMaterial(THREE, {
-      baseColor: 0x22262c,
-      roofColor: 0x3c424b,
-      rimColor: 0x98a6b4,
+      baseColor: 0x1fa6a2,
+      roofColor: 0x66ffea,
+      rimColor: 0x94fff0,
       facadeStyle: 2,
     }),
-    // 3: Industrial Matte Steel & Concrete
+    // 3: Deep Marine Industrial Steel & Docks
     createHoloArchMaterial(THREE, {
-      baseColor: 0x26292e,
-      roofColor: 0x42474e,
-      rimColor: 0x8d9aa6,
+      baseColor: 0x147b84,
+      roofColor: 0x42decb,
+      rimColor: 0x72f5e6,
       facadeStyle: 3,
     }),
   ];
@@ -523,8 +527,8 @@ export function buildInstancedSkyline(THREE, buildingList) {
     const arch = archetypes[idx];
     buckets[idx].push(b);
 
-    // Subtle hairline architectural crown accent on ~20% of tall corporate skyscrapers
-    if (b.h >= 5.6 && arch.crownY > 0 && rng() < 0.22) {
+    // Restrained electric Cyberpunk Yellow & Crimson architectural roof accents
+    if (b.h >= 5.6 && arch.crownY > 0 && rng() < 0.18) {
       crownSpecs.push({
         x: b.x,
         y: b.h * arch.crownY,
@@ -532,11 +536,11 @@ export function buildInstancedSkyline(THREE, buildingList) {
         w: b.w * arch.crownScale,
         d: b.d * arch.crownScale,
         rotY: b.rotY,
-        color: rng() < 0.5 ? 0xf4b94b : rng() < 0.8 ? 0x4fd8eb : 0xff3b58,
+        color: rng() < 0.72 ? 0xfcee0a : 0xff2844,
       });
     }
 
-    // Tiny subtle aviation warning beacon on tall skyscraper spires
+    // Tiny subtle crimson aviation beacon on tall skyscraper spires
     if (b.h >= 6.4 && arch.spireY > 0 && rng() < 0.45) {
       const cosR = Math.cos(b.rotY);
       const sinR = Math.sin(b.rotY);
@@ -550,8 +554,8 @@ export function buildInstancedSkyline(THREE, buildingList) {
     }
   }
 
-  // Subtle neutral architectural material palette multipliers (dark charcoal to cool titanium)
-  const paletteTints = [0xa4aab2, 0x90969e, 0xb6bcc4, 0x868c94, 0x9ca2aa, 0xadb3bc];
+  // Subtle cohesive turquoise-to-emerald architectural variation (matches CDPR diorama!)
+  const paletteTints = [0x9cf7ee, 0x80e8e0, 0xb8fff6, 0x70d8d4, 0x90eee8, 0xa8fcf2];
   const color = new THREE.Color();
   const dummy = new THREE.Object3D();
 
