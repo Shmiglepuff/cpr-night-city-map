@@ -163,11 +163,22 @@ describe("Starter Locations & 3D Pin Store", () => {
     assert.equal(getPinLodTier({ id: "nc-kabuki-market", category: "vendor" }), 3);
     assert.equal(getPinLodTier({ id: "nc-ncart-corpo", category: "transit" }), 3);
 
-    assert.equal(resolveCp2077IconColor("fixer", false), "#ff2844");
-    assert.equal(resolveCp2077IconColor("corp", false), "#ff2844");
-    assert.equal(resolveCp2077IconColor("note", false), "#fcee0a");
-    assert.equal(resolveCp2077IconColor("ripperdoc", false), "#5efce8");
-    assert.equal(resolveCp2077IconColor("ripperdoc", true), "#c084fc");
+    assert.equal(resolveCp2077IconColor("fixer", false), "#fcee0a");
+    assert.equal(resolveCp2077IconColor("gig", false), "#ff8a00");
+    assert.equal(resolveCp2077IconColor("ripperdoc", false), "#00f0ff");
+    assert.equal(resolveCp2077IconColor("club", false), "#ff2a85");
+    assert.equal(resolveCp2077IconColor("corp", false), "#38bdf8");
+    assert.equal(resolveCp2077IconColor("gang", false), "#ff2438");
+    assert.equal(resolveCp2077IconColor("safehouse", false), "#10ff88");
+    assert.equal(resolveCp2077IconColor("vendor", false), "#c084fc");
+    assert.equal(resolveCp2077IconColor("transit", false), "#4d94ff");
+    assert.equal(resolveCp2077IconColor("landmark", false), "#f8fafc");
+    assert.equal(resolveCp2077IconColor("note", false), "#a3e635");
+    assert.equal(resolveCp2077IconColor("ripperdoc", true), "#e879f9");
+    const uniqueColors = new Set(
+      PIN_CATEGORIES.map((c) => resolveCp2077IconColor(c.id, false)),
+    );
+    assert.equal(uniqueColors.size, 11, "Every category must have a distinct marker color");
   });
 
   it("uses Дог-Таун localization and validates per-district color palettes & presets", () => {

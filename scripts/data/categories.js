@@ -17,7 +17,7 @@ export const PIN_CATEGORIES = Object.freeze([
   {
     id: "gig",
     icon: iconPath("gig"),
-    color: "#ff003c",
+    color: "#ff8a00",
     labelKey: "CPR_NCM.category.gig",
   },
   {
@@ -41,13 +41,13 @@ export const PIN_CATEGORIES = Object.freeze([
   {
     id: "gang",
     icon: iconPath("gang"),
-    color: "#ff6b1a",
+    color: "#ff2438",
     labelKey: "CPR_NCM.category.gang",
   },
   {
     id: "safehouse",
     icon: iconPath("safehouse"),
-    color: "#00ff9d",
+    color: "#10ff88",
     labelKey: "CPR_NCM.category.safehouse",
   },
   {
@@ -59,19 +59,19 @@ export const PIN_CATEGORIES = Object.freeze([
   {
     id: "transit",
     icon: iconPath("transit"),
-    color: "#2dd4bf",
+    color: "#4d94ff",
     labelKey: "CPR_NCM.category.transit",
   },
   {
     id: "landmark",
     icon: iconPath("landmark"),
-    color: "#f59e0b",
+    color: "#f8fafc",
     labelKey: "CPR_NCM.category.landmark",
   },
   {
     id: "note",
     icon: iconPath("note"),
-    color: "#e2e8f0",
+    color: "#a3e635",
     labelKey: "CPR_NCM.category.note",
   },
 ]);

@@ -13,7 +13,11 @@ import {
 } from "../data/constants.js";
 import { getCategory, PIN_CATEGORIES } from "../data/categories.js";
 import { NightCity3DEngine } from "../engine/night-city-3d-engine.js";
-import { getPinLodTier, resolveCp2077IconColor } from "../engine/pins-3d.js";
+import {
+  getCp2077CategoryStyle,
+  getPinLodTier,
+  resolveCp2077IconColor,
+} from "../engine/pins-3d.js";
 import {
   canUserCreatePin,
   canUserModifyPin,
@@ -89,18 +93,18 @@ function renderCategoryGlyphSvg(categoryId) {
       '<path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>',
     fixer:
       '<polygon points="12,2.5 14.8,9.2 21.5,12 14.8,14.8 12,21.5 9.2,14.8 2.5,12 9.2,9.2" fill="currentColor"/>',
-    gig: '<circle cx="12" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M12 2.5v4.5M12 17v4.5M2.5 12H7M17 12h4.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>',
-    club: '<path d="M4.5 5h15L12 13zM12 13v6.5M8 19.5h8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>',
-    corp: '<path d="M7 20.5V8.5L12 3.5l5 5v12zM12 4.5v16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
-    gang: '<path d="M6.5 13.5a5.8 5.8 0 1 1 11 0l-1.5 2.5v3.5h-8V16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9.8" cy="11.2" r="1.3" fill="currentColor"/><circle cx="14.2" cy="11.2" r="1.3" fill="currentColor"/>',
+    gig: '<polygon points="10.2,4.5 13.8,4.5 13.1,14 10.9,14" fill="currentColor"/><circle cx="12" cy="18.2" r="2" fill="currentColor"/>',
+    club: '<path d="M4.5 5.5h15L12 13zM12 13v6.5M8 19.5h8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 8.5l4-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    corp: '<path d="M8 20.5V8.5L12 4l4 4.5v12zM4.5 20.5v-8L8 10.5M19.5 20.5v-8L16 10.5M12 5v15.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>',
+    gang: '<path d="M6.5 13.5a5.8 5.8 0 1 1 11 0l-1.5 2.5v3.5h-8V16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9.8" cy="11.2" r="1.4" fill="currentColor"/><circle cx="14.2" cy="11.2" r="1.4" fill="currentColor"/>',
     safehouse:
-      '<path d="M4 11.5L12 4.5l8 7M6.5 10v9.5h11V10" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>',
+      '<path d="M4 11.5L12 4.5l8 7M6.5 10v9.5h11V10" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/><rect x="10.2" y="13.5" width="3.6" height="6" fill="currentColor"/>',
     vendor:
       '<polygon points="12,3.5 19.5,7.8 19.5,16.2 12,20.5 4.5,16.2 4.5,7.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.5 7.8L12 12l7.5-4.2M12 12v8.5" fill="none" stroke="currentColor" stroke-width="1.8"/>',
     transit:
-      '<path d="M6 12.5l6-6 6 6M6 18l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>',
+      '<path d="M6 11.5l6-6 6 6M6 16.5l6-6 6 6M7 20h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
     landmark:
-      '<polygon points="12,3.5 18,12 12,20.5 6,12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
+      '<polygon points="12,3 15,9 21,12 15,15 12,21 9,15 3,12 9,9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
     note: '<circle cx="12" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="2.1"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/>',
   };
   return `<svg class="ncm3d-glyph-svg" viewBox="0 0 24 24" aria-hidden="true">${paths[categoryId] ?? paths.note}</svg>`;
@@ -808,19 +812,13 @@ class NightCity3DOverlay {
     const filterRows = PIN_CATEGORIES.map((c) => {
       const checked = this.enabledCategories.has(c.id);
       const count = counts.get(c.id) ?? 0;
-      const mapColor = resolveCp2077IconColor(c.id, false);
-      const toneClass =
-        mapColor === "#ff2844"
-          ? "is-crimson"
-          : mapColor === "#fcee0a"
-            ? "is-yellow"
-            : "is-mint";
+      const style = getCp2077CategoryStyle(c.id, false);
       const label = game.i18n.localize(c.labelKey);
       return `
-        <div class="ncm3d-filter-row ${checked ? "is-checked" : ""}" style="--ncm-cat:${mapColor}" data-ncm-cat-row="${c.id}" title="${esc(soloHint)}">
+        <div class="ncm3d-filter-row ${checked ? "is-checked" : ""}" style="--ncm-cat:${style.color};--ncm-fill:${style.fill};--ncm-glyph:${style.glyphColor}" data-ncm-cat-row="${c.id}" title="${esc(soloHint)}">
           <label class="ncm3d-filter-label" for="ncm-cat-${c.id}">
             <input id="ncm-cat-${c.id}" type="checkbox" class="ncm3d-checkbox" data-ncm-cat-check="${c.id}" ${checked ? "checked" : ""} />
-            <span class="ncm3d-cat-glyph ${toneClass}" aria-hidden="true">${renderCategoryGlyphSvg(c.id)}</span>
+            <span class="ncm3d-cat-glyph ncm3d-shape-${style.shape} ${style.isSolid ? "is-solid" : ""}" aria-hidden="true">${renderCategoryGlyphSvg(c.id)}</span>
             <span class="ncm3d-cat-name">${esc(label)}</span>
           </label>
           <button type="button" class="ncm3d-cat-count" data-ncm-act="soloCat" data-cat="${c.id}" title="${esc(soloHint)}" aria-label="${esc(label)} (${count})">${count}</button>

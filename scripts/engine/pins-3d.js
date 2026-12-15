@@ -38,26 +38,120 @@ const TIER_1_PIN_IDS = new Set([
 ]);
 
 /**
- * Resolve strict cohesive Cyberpunk 2077 HUD tint for a pin category.
+ * Distinct per-category Cyberpunk 2077 marker colors, badge silhouettes & fills
+ * so every marker type (Bars, Ripperdocs, Quests, Fixers, Corps, Gangs, NCART,
+ * Safehouses, Vendors, Landmarks, Notes) is recognizable in a split second.
+ */
+const CATEGORY_MARKER_STYLES = Object.freeze({
+  fixer: {
+    color: "#fcee0a",
+    fill: "#fcee0a",
+    glyphColor: "#0a0e14",
+    shape: "chamfer",
+    isSolid: true,
+  },
+  gig: {
+    color: "#ff8a00",
+    fill: "#ff8a00",
+    glyphColor: "#0a0e14",
+    shape: "diamond",
+    isSolid: true,
+  },
+  ripperdoc: {
+    color: "#00f0ff",
+    fill: "rgba(6, 26, 36, 0.94)",
+    glyphColor: "#00f0ff",
+    shape: "octagon",
+    isSolid: false,
+  },
+  club: {
+    color: "#ff2a85",
+    fill: "#ff2a85",
+    glyphColor: "#ffffff",
+    shape: "chamfer",
+    isSolid: true,
+  },
+  corp: {
+    color: "#38bdf8",
+    fill: "rgba(8, 22, 42, 0.94)",
+    glyphColor: "#38bdf8",
+    shape: "hex",
+    isSolid: false,
+  },
+  gang: {
+    color: "#ff2438",
+    fill: "#e6192e",
+    glyphColor: "#ffffff",
+    shape: "shield",
+    isSolid: true,
+  },
+  safehouse: {
+    color: "#10ff88",
+    fill: "rgba(6, 28, 20, 0.94)",
+    glyphColor: "#10ff88",
+    shape: "pentagon",
+    isSolid: false,
+  },
+  vendor: {
+    color: "#c084fc",
+    fill: "rgba(24, 12, 42, 0.94)",
+    glyphColor: "#d8b4fe",
+    shape: "octagon",
+    isSolid: false,
+  },
+  transit: {
+    color: "#4d94ff",
+    fill: "#2563eb",
+    glyphColor: "#ffffff",
+    shape: "circle",
+    isSolid: true,
+  },
+  landmark: {
+    color: "#f8fafc",
+    fill: "rgba(12, 20, 32, 0.94)",
+    glyphColor: "#f8fafc",
+    shape: "diamond",
+    isSolid: false,
+  },
+  note: {
+    color: "#a3e635",
+    fill: "rgba(18, 28, 10, 0.94)",
+    glyphColor: "#bef264",
+    shape: "circle",
+    isSolid: false,
+  },
+});
+
+/**
+ * Resolve full visual marker style (color, fill, glyphColor, shape, isSolid).
+ *
+ * @param {string} categoryId
+ * @param {boolean} [isGmOnly]
+ * @returns {{ color: string, fill: string, glyphColor: string, shape: string, isSolid: boolean }}
+ */
+export function getCp2077CategoryStyle(categoryId, isGmOnly = false) {
+  const base = CATEGORY_MARKER_STYLES[categoryId] ?? CATEGORY_MARKER_STYLES.note;
+  if (isGmOnly) {
+    return {
+      color: "#e879f9",
+      fill: "rgba(38, 10, 48, 0.95)",
+      glyphColor: "#f5d0fe",
+      shape: base.shape,
+      isSolid: false,
+    };
+  }
+  return base;
+}
+
+/**
+ * Resolve distinct Cyberpunk HUD accent hex color for a pin category.
  *
  * @param {string} categoryId
  * @param {boolean} isGmOnly
  * @returns {string}
  */
 export function resolveCp2077IconColor(categoryId, isGmOnly = false) {
-  if (isGmOnly) return "#c084fc";
-  if (categoryId === "gig" || categoryId === "note") {
-    return "#fcee0a";
-  }
-  if (
-    categoryId === "fixer" ||
-    categoryId === "gang" ||
-    categoryId === "corp" ||
-    categoryId === "club"
-  ) {
-    return "#ff2844";
-  }
-  return "#5efce8";
+  return getCp2077CategoryStyle(categoryId, isGmOnly).color;
 }
 
 /**
@@ -92,22 +186,29 @@ function drawFlatCp2077Glyph(ctx, categoryId, color) {
 
   switch (categoryId) {
     case "ripperdoc": {
-      // Clean thin cyber-medical cross
+      // Bold surgical cyber-medical cross with subtle corner accents
       ctx.beginPath();
-      ctx.moveTo(0, -24);
-      ctx.lineTo(0, 24);
-      ctx.moveTo(-24, 0);
-      ctx.lineTo(24, 0);
-      ctx.lineWidth = 8.5;
+      ctx.moveTo(0, -23);
+      ctx.lineTo(0, 23);
+      ctx.moveTo(-23, 0);
+      ctx.lineTo(23, 0);
+      ctx.lineWidth = 9;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, -Math.PI * 0.36, -Math.PI * 0.14);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, Math.PI * 0.64, Math.PI * 0.86);
+      ctx.lineWidth = 3.2;
       ctx.stroke();
       break;
     }
     case "fixer": {
-      // Crisp hollow/filled Cyberpunk fixer star-reticle
+      // Iconic Cyberpunk fixer 4-point star + outer target ring
       ctx.beginPath();
       for (let i = 0; i < 8; i += 1) {
         const a = (i * Math.PI) / 4 - Math.PI / 2;
-        const r = i % 2 === 0 ? 25 : 9;
+        const r = i % 2 === 0 ? 25 : 8.5;
         const x = Math.cos(a) * r;
         const y = Math.sin(a) * r;
         if (i === 0) ctx.moveTo(x, y);
@@ -115,76 +216,95 @@ function drawFlatCp2077Glyph(ctx, categoryId, color) {
       }
       ctx.closePath();
       ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 0, 25, 0, Math.PI * 2);
+      ctx.lineWidth = 3;
+      ctx.stroke();
       break;
     }
     case "gig": {
-      // Minimalist tactical crosshair reticle
+      // Iconic CP2077 Quest / Gig bold exclamation reticle
       ctx.beginPath();
-      ctx.arc(0, 0, 16, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.moveTo(-4.5, -21);
+      ctx.lineTo(4.5, -21);
+      ctx.lineTo(3, 5);
+      ctx.lineTo(-3, 5);
+      ctx.closePath();
+      ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(0, -26);
-      ctx.lineTo(0, -11);
-      ctx.moveTo(0, 11);
-      ctx.lineTo(0, 26);
-      ctx.moveTo(-26, 0);
-      ctx.lineTo(-11, 0);
-      ctx.moveTo(11, 0);
-      ctx.lineTo(26, 0);
-      ctx.stroke();
+      ctx.arc(0, 16, 4.6, 0, Math.PI * 2);
+      ctx.fill();
       break;
     }
     case "club": {
-      // Thin neon martini glass outline
+      // Neon martini glass + angled stirrer
       ctx.beginPath();
-      ctx.moveTo(-21, -20);
-      ctx.lineTo(21, -20);
-      ctx.lineTo(0, 3);
+      ctx.moveTo(-21, -18);
+      ctx.lineTo(21, -18);
+      ctx.lineTo(0, 4);
       ctx.closePath();
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(0, 3);
+      ctx.moveTo(0, 4);
       ctx.lineTo(0, 22);
       ctx.moveTo(-12, 22);
       ctx.lineTo(12, 22);
       ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(6, -12);
+      ctx.lineTo(17, -26);
+      ctx.lineWidth = 3.6;
+      ctx.stroke();
       break;
     }
     case "corp": {
-      // Sleek sharp corporate monolith silhouette
+      // Sleek twin-wing corporate skyscraper monolith
       ctx.beginPath();
-      ctx.moveTo(-14, 24);
-      ctx.lineTo(-14, -14);
+      ctx.moveTo(-11, 24);
+      ctx.lineTo(-11, -14);
       ctx.lineTo(0, -26);
-      ctx.lineTo(14, -14);
-      ctx.lineTo(14, 24);
+      ctx.lineTo(11, -14);
+      ctx.lineTo(11, 24);
       ctx.closePath();
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(0, -24);
+      ctx.moveTo(-20, 24);
+      ctx.lineTo(-20, -2);
+      ctx.lineTo(-11, -7);
+      ctx.moveTo(20, 24);
+      ctx.lineTo(20, -2);
+      ctx.lineTo(11, -7);
+      ctx.moveTo(0, -23);
       ctx.lineTo(0, 24);
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = 3.4;
       ctx.stroke();
       break;
     }
     case "gang": {
-      // Minimalist cyber skull glyph
+      // Sharp cyber-skull with glowing eyes & teeth
       ctx.beginPath();
-      ctx.arc(0, -4, 17, Math.PI * 0.82, Math.PI * 0.18, false);
-      ctx.lineTo(11, 13);
+      ctx.arc(0, -5, 17, Math.PI * 0.82, Math.PI * 0.18, false);
+      ctx.lineTo(11, 12);
       ctx.lineTo(11, 22);
       ctx.lineTo(-11, 22);
-      ctx.lineTo(-11, 13);
+      ctx.lineTo(-11, 12);
       ctx.closePath();
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(-6, -3, 3.3, 0, Math.PI * 2);
-      ctx.arc(6, -3, 3.3, 0, Math.PI * 2);
+      ctx.arc(-6.5, -4, 3.8, 0, Math.PI * 2);
+      ctx.arc(6.5, -4, 3.8, 0, Math.PI * 2);
       ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-4, 15);
+      ctx.lineTo(-4, 22);
+      ctx.moveTo(4, 15);
+      ctx.lineTo(4, 22);
+      ctx.lineWidth = 3;
+      ctx.stroke();
       break;
     }
     case "safehouse": {
-      // Thin crisp apartment / safehouse chevron-roof outline
+      // Crisp safehouse roof + illuminated doorway
       ctx.beginPath();
       ctx.moveTo(-22, -2);
       ctx.lineTo(0, -22);
@@ -194,10 +314,20 @@ function drawFlatCp2077Glyph(ctx, categoryId, color) {
       ctx.lineTo(15, 21);
       ctx.lineTo(15, -7);
       ctx.stroke();
+      ctx.fillRect(-5, 6, 10, 15);
       break;
     }
     case "vendor": {
-      // Thin isometric wireframe cube
+      // Isometric 3D supply crate with filled top cap
+      ctx.beginPath();
+      ctx.moveTo(0, -23);
+      ctx.lineTo(20, -11);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(-20, -11);
+      ctx.closePath();
+      ctx.globalAlpha = 0.28;
+      ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.beginPath();
       ctx.moveTo(0, -23);
       ctx.lineTo(20, -11);
@@ -207,7 +337,7 @@ function drawFlatCp2077Glyph(ctx, categoryId, color) {
       ctx.lineTo(-20, -11);
       ctx.closePath();
       ctx.stroke();
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = 3.4;
       ctx.beginPath();
       ctx.moveTo(-20, -11);
       ctx.lineTo(0, 0);
@@ -218,38 +348,45 @@ function drawFlatCp2077Glyph(ctx, categoryId, color) {
       break;
     }
     case "transit": {
-      // Crisp orbital / fast-travel double chevron
+      // Iconic NCART fast-travel double chevron + rail bar
       ctx.beginPath();
-      ctx.moveTo(-16, 4);
-      ctx.lineTo(0, -14);
-      ctx.lineTo(16, 4);
-      ctx.moveTo(-16, 18);
-      ctx.lineTo(0, 0);
-      ctx.lineTo(16, 18);
+      ctx.moveTo(-16, 0);
+      ctx.lineTo(0, -16);
+      ctx.lineTo(16, 0);
+      ctx.moveTo(-16, 13);
+      ctx.lineTo(0, -3);
+      ctx.lineTo(16, 13);
+      ctx.moveTo(-14, 22);
+      ctx.lineTo(14, 22);
+      ctx.lineWidth = 5;
       ctx.stroke();
       break;
     }
     case "landmark": {
-      // Thin hollow diamond marker
+      // Crisp 4-point compass monument star + core
       ctx.beginPath();
-      ctx.moveTo(0, -23);
-      ctx.lineTo(16, 0);
-      ctx.lineTo(0, 23);
-      ctx.lineTo(-16, 0);
+      ctx.moveTo(0, -24);
+      ctx.lineTo(9, -7);
+      ctx.lineTo(22, 0);
+      ctx.lineTo(9, 7);
+      ctx.lineTo(0, 24);
+      ctx.lineTo(-9, 7);
+      ctx.lineTo(-22, 0);
+      ctx.lineTo(-9, -7);
       ctx.closePath();
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(0, 0, 3.8, 0, Math.PI * 2);
+      ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
     default: {
-      // Clean tactical waypoint ring + center dot
+      // Clean tactical waypoint ring + center beacon
       ctx.beginPath();
-      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.arc(0, 0, 16, 0, Math.PI * 2);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
@@ -258,22 +395,68 @@ function drawFlatCp2077Glyph(ctx, categoryId, color) {
   ctx.restore();
 }
 
-function drawChamferSquare(ctx, cx, cy, r, cut) {
+function drawBadgeShape(ctx, shape, cx, cy, r) {
   ctx.beginPath();
-  ctx.moveTo(cx - r, cy - r);
-  ctx.lineTo(cx + r, cy - r);
-  ctx.lineTo(cx + r, cy + r - cut);
-  ctx.lineTo(cx + r - cut, cy + r);
-  ctx.lineTo(cx - r, cy + r);
+  if (shape === "circle") {
+    ctx.arc(cx, cy, r * 1.02, 0, Math.PI * 2);
+  } else if (shape === "diamond") {
+    const d = r * 1.24;
+    ctx.moveTo(cx, cy - d);
+    ctx.lineTo(cx + d, cy);
+    ctx.lineTo(cx, cy + d);
+    ctx.lineTo(cx - d, cy);
+  } else if (shape === "hex") {
+    const rx = r * 1.0;
+    const ry = r * 1.14;
+    ctx.moveTo(cx, cy - ry);
+    ctx.lineTo(cx + rx, cy - ry * 0.5);
+    ctx.lineTo(cx + rx, cy + ry * 0.5);
+    ctx.lineTo(cx, cy + ry);
+    ctx.lineTo(cx - rx, cy + ry * 0.5);
+    ctx.lineTo(cx - rx, cy - ry * 0.5);
+  } else if (shape === "octagon") {
+    const c = r * 0.42;
+    const s = r * 1.04;
+    ctx.moveTo(cx - s + c, cy - s);
+    ctx.lineTo(cx + s - c, cy - s);
+    ctx.lineTo(cx + s, cy - s + c);
+    ctx.lineTo(cx + s, cy + s - c);
+    ctx.lineTo(cx + s - c, cy + s);
+    ctx.lineTo(cx - s + c, cy + s);
+    ctx.lineTo(cx - s, cy + s - c);
+    ctx.lineTo(cx - s, cy - s + c);
+  } else if (shape === "pentagon") {
+    const s = r * 1.04;
+    ctx.moveTo(cx, cy - s * 1.14);
+    ctx.lineTo(cx + s, cy - s * 0.34);
+    ctx.lineTo(cx + s * 0.9, cy + s);
+    ctx.lineTo(cx - s * 0.9, cy + s);
+    ctx.lineTo(cx - s, cy - s * 0.34);
+  } else if (shape === "shield") {
+    const s = r * 1.04;
+    ctx.moveTo(cx - s, cy - s * 0.95);
+    ctx.lineTo(cx + s, cy - s * 0.95);
+    ctx.lineTo(cx + s, cy + s * 0.25);
+    ctx.lineTo(cx, cy + s * 1.16);
+    ctx.lineTo(cx - s, cy + s * 0.25);
+  } else {
+    // Classic Cyberpunk chamfered cut-corner badge
+    const cut = r * 0.34;
+    ctx.moveTo(cx - r, cy - r);
+    ctx.lineTo(cx + r, cy - r);
+    ctx.lineTo(cx + r, cy + r - cut);
+    ctx.lineTo(cx + r - cut, cy + r);
+    ctx.lineTo(cx - r, cy + r);
+  }
   ctx.closePath();
 }
 
 /**
- * Create a cached 128x128 crisp Cyberpunk 2077 chamfered tactical square badge
- * (iconic crimson `#ff2844`, electric yellow `#fcee0a`, or dark-teal `#5efce8`
- * matching the official CDPR Night City 3D promo map!).
+ * Create a cached 128x128 distinct Cyberpunk 2077 marker badge with per-category
+ * silhouette (diamond, hex, octagon, shield, pentagon, circle, chamfered tag)
+ * and vivid neon category color.
  */
-function createFlatIconTexture(THREE, categoryId, colorHex, isSelected) {
+function createFlatIconTexture(THREE, categoryId, isGmOnly, isSelected) {
   const size = 128;
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -282,48 +465,41 @@ function createFlatIconTexture(THREE, categoryId, colorHex, isSelected) {
 
   const cx = size / 2;
   const cy = size / 2;
-  const isSolidRed = colorHex === "#ff2844";
-  const isSolidYellow = colorHex === "#fcee0a";
+  const style = getCp2077CategoryStyle(categoryId, isGmOnly);
+  const r = 38;
 
-  // Subtle dark contact shadow behind badge
+  // Soft neon/dark contact glow behind badge
   ctx.save();
-  ctx.shadowColor = "rgba(4, 10, 16, 0.85)";
-  ctx.shadowBlur = 12;
-  drawChamferSquare(ctx, cx, cy, 38, 12);
-  ctx.fillStyle = isSelected
-    ? "#ff2844"
-    : isSolidRed
-      ? "#e61f3b"
-      : isSolidYellow
-        ? "#fcee0a"
-        : "rgba(9, 24, 34, 0.92)";
+  ctx.shadowColor = isSelected ? style.color : "rgba(3, 8, 16, 0.9)";
+  ctx.shadowBlur = isSelected ? 22 : 14;
+  drawBadgeShape(ctx, style.shape, cx, cy, r);
+  ctx.fillStyle = isSelected ? style.color : style.fill;
   ctx.fill();
   ctx.restore();
 
-  // Crisp edge outline
+  // Crisp edge frame
   ctx.save();
-  drawChamferSquare(ctx, cx, cy, 38, 12);
-  ctx.lineWidth = isSelected ? 4.5 : 2.6;
+  drawBadgeShape(ctx, style.shape, cx, cy, r);
+  ctx.lineWidth = isSelected ? 5.2 : style.isSolid ? 2.8 : 3.6;
   ctx.strokeStyle = isSelected
     ? "#ffffff"
-    : isSolidRed || isSolidYellow
-      ? "rgba(255, 255, 255, 0.45)"
-      : colorHex;
+    : style.isSolid
+      ? "rgba(255, 255, 255, 0.52)"
+      : style.color;
   ctx.stroke();
   ctx.restore();
 
-  // Crisp thin minimalist vector glyph inside badge
+  // Crisp minimalist vector glyph inside badge
   const glyphColor = isSelected
-    ? "#ffffff"
-    : isSolidRed
-      ? "#ffffff"
-      : isSolidYellow
-        ? "#0a0e14"
-        : colorHex;
+    ? style.isSolid
+      ? style.glyphColor
+      : "#0a0e14"
+    : style.glyphColor;
 
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.scale(0.76, 0.76);
+  const glyphScale = style.shape === "diamond" ? 0.68 : 0.76;
+  ctx.scale(glyphScale, glyphScale);
   drawFlatCp2077Glyph(ctx, categoryId, glyphColor);
   ctx.restore();
 
@@ -527,10 +703,10 @@ export class Pins3DLayer {
     this._bypassLod = false;
   }
 
-  #getIconTexture(categoryId, colorHex, isSelected) {
-    const key = `${categoryId}|${colorHex}|${isSelected ? 1 : 0}`;
+  #getIconTexture(categoryId, isGmOnly, isSelected) {
+    const key = `${categoryId}|${isGmOnly ? 1 : 0}|${isSelected ? 1 : 0}`;
     if (this._iconCache.has(key)) return this._iconCache.get(key);
-    const tex = createFlatIconTexture(this.THREE, categoryId, colorHex, isSelected);
+    const tex = createFlatIconTexture(this.THREE, categoryId, isGmOnly, isSelected);
     this._iconCache.set(key, tex);
     return tex;
   }
@@ -577,7 +753,8 @@ export class Pins3DLayer {
 
     const { THREE } = this;
     for (const pin of pins) {
-      const colorHex = resolveCp2077IconColor(pin.category, Boolean(pin.gmOnly));
+      const isGmOnly = Boolean(pin.gmOnly);
+      const colorHex = resolveCp2077IconColor(pin.category, isGmOnly);
       const isSelected = pin.id === selectedPinId;
       const tier = getPinLodTier(pin);
       const world = pixelToWorld(pin.x, pin.y);
@@ -589,7 +766,7 @@ export class Pins3DLayer {
       const root = new THREE.Group();
       root.position.set(world.x, floatY, world.z);
 
-      const iconTex = this.#getIconTexture(pin.category, colorHex, isSelected);
+      const iconTex = this.#getIconTexture(pin.category, isGmOnly, isSelected);
       const iconMat = new THREE.SpriteMaterial({
         map: iconTex,
         transparent: true,

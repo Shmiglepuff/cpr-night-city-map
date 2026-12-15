@@ -349,26 +349,44 @@
 .ncm3d-cat-glyph {
   display: inline-grid;
   place-items: center;
-  inline-size: 18px;
-  block-size: 18px;
+  inline-size: 20px;
+  block-size: 20px;
   flex: 0 0 auto;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%);
+  background: var(--ncm-fill, rgb(9 24 34 / 95%));
+  color: var(--ncm-glyph, var(--ncm-cat, #5efce8));
+  border: 1.25px solid var(--ncm-cat, #5efce8);
 }
 
-.ncm3d-cat-glyph.is-crimson {
-  background: #e61f3b;
-  color: #ffffff;
+.ncm3d-cat-glyph.is-solid {
+  border-color: rgb(255 255 255 / 35%);
 }
 
-.ncm3d-cat-glyph.is-yellow {
-  background: #fcee0a;
-  color: #0a1017;
+.ncm3d-shape-chamfer {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%);
 }
 
-.ncm3d-cat-glyph.is-mint {
-  background: rgb(9 24 34 / 95%);
-  border: 1px solid #5efce8;
-  color: #5efce8;
+.ncm3d-shape-circle {
+  border-radius: 999px;
+}
+
+.ncm3d-shape-diamond {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.ncm3d-shape-hex {
+  clip-path: polygon(50% 0, 100% 24%, 100% 76%, 50% 100%, 0 76%, 0 24%);
+}
+
+.ncm3d-shape-octagon {
+  clip-path: polygon(28% 0, 72% 0, 100% 28%, 100% 72%, 72% 100%, 28% 100%, 0 72%, 0 28%);
+}
+
+.ncm3d-shape-pentagon {
+  clip-path: polygon(50% 0, 100% 34%, 90% 100%, 10% 100%, 0 34%);
+}
+
+.ncm3d-shape-shield {
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
 }
 
 .ncm3d-glyph-svg {
