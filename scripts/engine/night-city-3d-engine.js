@@ -40,6 +40,7 @@ export class NightCity3DEngine {
     this.container = options.container;
     this.mapImageUrl = options.mapImageUrl;
     this.lang = options.lang ?? "en";
+    this.districtPalette = options.districtPalette ?? null;
     this.onSelectPin = options.onSelectPin ?? (() => {});
     this.onGroundClick = options.onGroundClick ?? (() => {});
     this.onReady = options.onReady ?? (() => {});
@@ -83,7 +84,7 @@ export class NightCity3DEngine {
     this.scene.add(hemi);
 
     // Bespoke 3D Hero Landmarks
-    this._landmarks = buildNightCityLandmarks(THREE);
+    this._landmarks = buildNightCityLandmarks(THREE, this.districtPalette);
     this.scene.add(this._landmarks.group);
 
     // Animated AV sky-lanes & transit pulses
@@ -134,16 +135,17 @@ export class NightCity3DEngine {
 
         this._groundTexture = texture;
         this._terrain = buildNightCityTerrain(THREE, texture, texture.image);
+        this._terrain.applyDistrictPalette?.(this.districtPalette);
         this.scene.add(this._terrain.group);
         this._landmarks?.setMapTexture?.(texture);
 
         // Extract authentic city-block footprints right from the satellite/map pixels
-        // and extrude satellite-harmonized dark architectural 3D buildings!
+        // and extrude 12-archetype district-colored 3D buildings!
         const buildingList = sampleCityBuildingsFromArtwork(
           texture.image,
           this._landmarks.exclusions,
         );
-        this._skyline = buildInstancedSkyline(THREE, buildingList, texture);
+        this._skyline = buildInstancedSkyline(THREE, buildingList, this.districtPalette);
         this.scene.add(this._skyline.group);
 
         this.onReady({ buildingCount: this._skyline.count });
@@ -160,6 +162,19 @@ export class NightCity3DEngine {
         this.onReady({ buildingCount: 0 });
       },
     );
+  }
+
+  /**
+   * Live-update the 3D color palette for every Night City district (skyline,
+   * hero landmarks, Badlands mountain mesh & urban base tint) in < 1ms!
+   *
+   * @param {Record<string, string>} palette
+   */
+  setDistrictPalette(palette) {
+    this.districtPalette = palette;
+    this._skyline?.applyDistrictPalette?.(palette);
+    this._landmarks?.applyDistrictPalette?.(palette);
+    this._terrain?.applyDistrictPalette?.(palette);
   }
 
   /**

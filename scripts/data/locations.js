@@ -13,7 +13,7 @@ export const DISTRICT_LABELS = Object.freeze([
   { id: "heywood", x: 1180, y: 970, width: 340, fontSize: 32, color: "#ff8c1a", en: "HEYWOOD", ru: "ХЕЙВУД" },
   { id: "santo-domingo", x: 1640, y: 1090, width: 420, fontSize: 30, color: "#c084fc", en: "SANTO DOMINGO", ru: "САНТО-ДОМИНГО" },
   { id: "pacifica", x: 925, y: 1215, width: 320, fontSize: 32, color: "#00ff9d", en: "PACIFICA", ru: "ПАСИФИКА" },
-  { id: "dogtown", x: 1265, y: 1135, width: 280, fontSize: 28, color: "#ff003c", en: "DOGTOWN", ru: "ПЁСИЙ ГОРОД" },
+  { id: "dogtown", x: 1265, y: 1135, width: 280, fontSize: 28, color: "#ff003c", en: "DOGTOWN", ru: "ДОГ-ТАУН" },
   { id: "badlands", x: 2140, y: 345, width: 380, fontSize: 36, color: "#f59e0b", en: "BADLANDS", ru: "ПУСТОШИ" },
 ]);
 
@@ -673,7 +673,7 @@ export const NIGHT_CITY_LOCATIONS = Object.freeze([
     y: 1228,
     category: "vendor",
     name: { en: "EBM Petrochem Stadium Market", ru: "Стадион EBM — Чёрный рынок" },
-    district: { en: "Dogtown Combat Zone", ru: "Пёсий город — Боевая зона" },
+    district: { en: "Dogtown Combat Zone", ru: "Дог-Таун — Боевая зона" },
     notes: {
       en: "Underground black-chrome bazaar inside the ruined stadium. Rare iconic weapons, illegal cyberware, and Militech relics.",
       ru: "Крупнейший подпольный рынок хрома внутри разрушенного стадиона: редкие прототипы, боевой хром и трофеи Милитеха.",
@@ -685,7 +685,7 @@ export const NIGHT_CITY_LOCATIONS = Object.freeze([
     y: 1255,
     category: "gig",
     name: { en: "Black Sapphire Tower (Barghest)", ru: "Башня «Чёрный сапфир»" },
-    district: { en: "Dogtown Combat Zone", ru: "Пёсий город — Боевая зона" },
+    district: { en: "Dogtown Combat Zone", ru: "Дог-Таун — Боевая зона" },
     notes: {
       en: "Kurt Hansen's fortified high-roller skyscraper casino & Barghest command spire towering over Dogtown.",
       ru: "Укреплённая башня-казино Курта Хансена и командный шпиль военизированной группировки «Баргест».",
@@ -697,7 +697,7 @@ export const NIGHT_CITY_LOCATIONS = Object.freeze([
     y: 1285,
     category: "fixer",
     name: { en: "Heavy Hearts Club (Mr. Hands)", ru: "Клуб «Тяжёлые сердца» (Мистер Хэндс)" },
-    district: { en: "Dogtown Combat Zone", ru: "Пёсий город — Боевая зона" },
+    district: { en: "Dogtown Combat Zone", ru: "Дог-Таун — Боевая зона" },
     notes: {
       en: "Glass-pyramid VIP lounge housing the private parlor of Dogtown's shadowy kingmaker fixer, Mr. Hands.",
       ru: "Стеклянная пирамида VIP-клуба, где в закрытой ложе ведёт свои политические игры фиксер Мистер Хэндс.",
@@ -709,7 +709,7 @@ export const NIGHT_CITY_LOCATIONS = Object.freeze([
     y: 1320,
     category: "safehouse",
     name: { en: "The Moth Bar (FIA Safehouse)", ru: "Бар «Мотылёк» (Убежище ФРУ)" },
-    district: { en: "Dogtown Combat Zone", ru: "Пёсий город — Боевая зона" },
+    district: { en: "Dogtown Combat Zone", ru: "Дог-Таун — Боевая зона" },
     notes: {
       en: "Quiet back-alley bar run by Alex with a hidden encrypted FIA surveillance & briefing room downstairs.",
       ru: "Тихий бар Алекс со скрытой зашифрованной штаб-квартирой разведчиков ФРУ и Соломона Рида.",
@@ -720,8 +720,8 @@ export const NIGHT_CITY_LOCATIONS = Object.freeze([
     x: 1318,
     y: 1175,
     category: "gang",
-    name: { en: "Dogtown Security Checkpoint", ru: "КПП и стена Пёсьего города" },
-    district: { en: "Dogtown Border", ru: "Граница Пёсьего города" },
+    name: { en: "Dogtown Security Checkpoint", ru: "КПП и стена Дог-Тауна" },
+    district: { en: "Dogtown Border", ru: "Граница Дог-Тауна" },
     notes: {
       en: "Armored concrete blast walls, heavy Barghest mechs, scanners, and smuggling tunnels into the Combat Zone.",
       ru: "Бетонная стена, тяжёлые мехи «Баргеста», сканеры на КПП и тайные туннели контрабандистов.",

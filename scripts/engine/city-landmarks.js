@@ -6,8 +6,14 @@
  * Badlands Radio Outpost).
  */
 
-import { pixelToWorld } from "./coords.js";
+import { detectDistrict, pixelToWorld } from "./coords.js";
 import { createHoloArchMaterial } from "./city-buildings.js";
+import {
+  DEFAULT_DISTRICT_PALETTE,
+  deriveDistrictShaderColors,
+  DISTRICT_PALETTE_ORDER,
+  normalizeDistrictPalette,
+} from "../state/district-palettes.js";
 
 function addPart(THREE, parent, geometry, material, x = 0, y = 0, z = 0, rotY = 0) {
   const mesh = new THREE.Mesh(geometry, material);
@@ -301,17 +307,8 @@ function buildBadlandsOutpost(THREE, mats) {
   const group = new THREE.Group();
   group.position.set(pos.x, 0, pos.z);
 
-  // Iconic glowing turquoise Biotechnica / Badlands mosaic greenhouse & solar blocks!
-  const glowingPanel = new THREE.MeshBasicMaterial({
-    color: 0x3efae0,
-    transparent: true,
-    opacity: 0.82,
-  });
-  const softPanel = new THREE.MeshBasicMaterial({
-    color: 0x1cc8b8,
-    transparent: true,
-    opacity: 0.72,
-  });
+  const glowingPanel = mats.solarPrimary;
+  const softPanel = mats.solarSecondary;
 
   for (let row = 0; row < 7; row += 1) {
     for (let col = 0; col < 8; col += 1) {
@@ -344,72 +341,76 @@ function buildBadlandsOutpost(THREE, mats) {
 }
 
 /**
- * Assemble all satellite-harmonized obsidian/concrete 3D Hero Landmarks.
+ * Assemble all 3D Hero Landmarks with per-district live-recolorable materials!
  */
-export function buildNightCityLandmarks(THREE) {
+export function buildNightCityLandmarks(THREE, initialPalette = null) {
   const root = new THREE.Group();
   root.name = "NightCityHeroLandmarks";
   const exclusions = [];
   const animatedParts = [];
 
-  const archMaterials = [
-    createHoloArchMaterial(THREE, {
-      baseColor: 0x139896,
-      roofColor: 0x62ffe8,
-      rimColor: 0x9cfff2,
-      facadeStyle: 0,
-    }),
-    createHoloArchMaterial(THREE, {
-      baseColor: 0x1ca8a4,
-      roofColor: 0x6cffec,
-      rimColor: 0xa4fff4,
-      facadeStyle: 1,
-    }),
-    createHoloArchMaterial(THREE, {
-      baseColor: 0x168d90,
-      roofColor: 0x4ef0da,
-      rimColor: 0x86faea,
-      facadeStyle: 1,
-    }),
-    createHoloArchMaterial(THREE, {
-      baseColor: 0x127882,
-      roofColor: 0x42decb,
-      rimColor: 0x7af5e6,
-      facadeStyle: 3,
-    }),
-    createHoloArchMaterial(THREE, {
-      baseColor: 0x72f0e2,
-      roofColor: 0xb8fff6,
+  const commonMats = {
+    titanium: createHoloArchMaterial(THREE, {
+      baseColor: 0x90e8dc,
+      roofColor: 0xd4fff8,
       rimColor: 0xffffff,
       facadeStyle: 3,
     }),
-  ];
-
-  const [obsidianArch, steelArch, concreteArch, darkMetalArch, titaniumArch] = archMaterials;
-
-  const mats = {
-    obsidian: obsidianArch.material,
-    steel: steelArch.material,
-    concrete: concreteArch.material,
-    darkMetal: darkMetalArch.material,
-    titanium: titaniumArch.material,
     crimsonAccent: new THREE.MeshBasicMaterial({ color: 0xff2844 }),
     amberAccent: new THREE.MeshBasicMaterial({ color: 0xfcee0a }),
     cyanAccent: new THREE.MeshBasicMaterial({ color: 0x66ffea }),
+    solarPrimary: new THREE.MeshBasicMaterial({
+      color: 0x3efae0,
+      transparent: true,
+      opacity: 0.84,
+    }),
+    solarSecondary: new THREE.MeshBasicMaterial({
+      color: 0x1cc8b8,
+      transparent: true,
+      opacity: 0.74,
+    }),
   };
 
+  // Dedicated per-district architectural material bundles so EVERY hero landmark
+  // live-updates instantly when the user tweaks any district's palette color!
+  const districtHandles = new Map();
+  const makeDistrictMats = (districtId) => {
+    const obsidian = createHoloArchMaterial(THREE, { facadeStyle: 0 });
+    const steel = createHoloArchMaterial(THREE, { facadeStyle: 1 });
+    const concrete = createHoloArchMaterial(THREE, { facadeStyle: 1 });
+    const darkMetal = createHoloArchMaterial(THREE, { facadeStyle: 3 });
+    districtHandles.set(districtId, { obsidian, steel, concrete, darkMetal });
+    return {
+      obsidian: obsidian.material,
+      steel: steel.material,
+      concrete: concrete.material,
+      darkMetal: darkMetal.material,
+      titanium: commonMats.titanium.material,
+      crimsonAccent: commonMats.crimsonAccent,
+      amberAccent: commonMats.amberAccent,
+      cyanAccent: commonMats.cyanAccent,
+      solarPrimary: commonMats.solarPrimary,
+      solarSecondary: commonMats.solarSecondary,
+    };
+  };
+
+  const dm = {};
+  for (const { id } of DISTRICT_PALETTE_ORDER) {
+    dm[id] = makeDistrictMats(id);
+  }
+
   for (const built of [
-    buildArasakaTower(THREE, mats, animatedParts),
-    buildMorroRockAndBridge(THREE, mats, animatedParts),
-    buildDogtownStadiumAndSapphire(THREE, mats, animatedParts),
-    buildKonpekiAndWaterfront(THREE, mats),
-    buildBadlandsOutpost(THREE, mats),
+    buildArasakaTower(THREE, dm["city-center"], animatedParts),
+    buildMorroRockAndBridge(THREE, dm["morro-rock"], animatedParts),
+    buildDogtownStadiumAndSapphire(THREE, dm.dogtown, animatedParts),
+    buildKonpekiAndWaterfront(THREE, dm.watson),
+    buildBadlandsOutpost(THREE, dm.badlands),
   ]) {
     root.add(built.group);
     exclusions.push(built.exclusion);
   }
 
-  const corpo = buildCorpoSkylineCluster(THREE, mats);
+  const corpo = buildCorpoSkylineCluster(THREE, dm["city-center"]);
   root.add(corpo.group);
   exclusions.push(...corpo.exclusions);
 
@@ -423,21 +424,66 @@ export function buildNightCityLandmarks(THREE) {
   ];
 
   for (const mb of megabuildingSpecs) {
-    const built = buildMegabuilding(THREE, mb.px, mb.py, mb.h, mats);
+    const distId = detectDistrict(mb.px, mb.py);
+    const built = buildMegabuilding(THREE, mb.px, mb.py, mb.h, dm[distId] ?? dm["city-center"]);
     root.add(built.group);
     exclusions.push(built.exclusion);
   }
+
+  const applyDistrictPalette = (paletteInput) => {
+    const palette = normalizeDistrictPalette(paletteInput ?? DEFAULT_DISTRICT_PALETTE);
+    for (const [id, bundle] of districtHandles.entries()) {
+      const { baseHex, roofHex, rimHex } = deriveDistrictShaderColors(palette[id]);
+      const darkerBase = new THREE.Color(baseHex).multiplyScalar(0.84);
+      const midBase = new THREE.Color(baseHex);
+      const brightRoof = new THREE.Color(roofHex);
+      const rim = new THREE.Color(rimHex);
+
+      bundle.obsidian.uniforms.uBaseColor.value.copy(darkerBase);
+      bundle.obsidian.uniforms.uRoofColor.value.copy(brightRoof);
+      bundle.obsidian.uniforms.uRimColor.value.copy(rim);
+
+      bundle.steel.uniforms.uBaseColor.value.copy(midBase).multiplyScalar(1.06);
+      bundle.steel.uniforms.uRoofColor.value.copy(brightRoof);
+      bundle.steel.uniforms.uRimColor.value.copy(rim);
+
+      bundle.concrete.uniforms.uBaseColor.value.copy(midBase).multiplyScalar(0.92);
+      bundle.concrete.uniforms.uRoofColor.value.copy(brightRoof).multiplyScalar(0.9);
+      bundle.concrete.uniforms.uRimColor.value.copy(rim);
+
+      bundle.darkMetal.uniforms.uBaseColor.value.copy(darkerBase).multiplyScalar(0.88);
+      bundle.darkMetal.uniforms.uRoofColor.value.copy(brightRoof).multiplyScalar(0.84);
+      bundle.darkMetal.uniforms.uRimColor.value.copy(rim);
+    }
+
+    // Keep Biotechnica solar mosaic harmonious with Santo Domingo / City Center / Badlands mood
+    const solarBase = new THREE.Color(palette["santo-domingo"] || "#3efae0");
+    commonMats.solarPrimary.color.copy(solarBase).lerp(new THREE.Color(0xffffff), 0.16);
+    commonMats.solarSecondary.color.copy(solarBase).multiplyScalar(0.76);
+  };
+
+  applyDistrictPalette(initialPalette);
 
   return {
     group: root,
     exclusions,
     animatedParts,
-    setMapTexture(tex) {
-      for (const a of archMaterials) a.setMapTexture(tex);
-    },
+    applyDistrictPalette,
+    setMapTexture() {},
     update() {},
     dispose() {
-      for (const m of Object.values(mats)) m.dispose?.();
+      commonMats.titanium.material.dispose();
+      commonMats.crimsonAccent.dispose();
+      commonMats.amberAccent.dispose();
+      commonMats.cyanAccent.dispose();
+      commonMats.solarPrimary.dispose();
+      commonMats.solarSecondary.dispose();
+      for (const b of districtHandles.values()) {
+        b.obsidian.material.dispose();
+        b.steel.material.dispose();
+        b.concrete.material.dispose();
+        b.darkMetal.material.dispose();
+      }
     },
   };
 }

@@ -12,6 +12,10 @@
  */
 
 import { createSeededRng } from "./city-textures.js";
+import {
+  DEFAULT_DISTRICT_PALETTE,
+  normalizeDistrictPalette,
+} from "../state/district-palettes.js";
 
 const OCEAN_VOID_HEX = 0x0f1a24;
 
@@ -53,6 +57,7 @@ const ARCH_BUILDING_FRAGMENT = /* glsl */ `
   uniform vec3 uFogColor;
   uniform float uFogDensity;
   uniform float uFacadeStyle;
+  uniform float uUseInstanceRim;
 
   varying vec3 vNormal;
   varying vec3 vWorldPos;
@@ -64,29 +69,30 @@ const ARCH_BUILDING_FRAGMENT = /* glsl */ `
     vec3 V = normalize(cameraPosition - vWorldPos);
     float fresnel = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 2.85);
 
-    // Crisp sculptural studio lighting matching CDPR's luminous mint-cyan 3D Night City promo map!
+    // Crisp sculptural studio lighting matching CDPR's 3D Night City promo map!
     vec3 keyDir = normalize(vec3(-0.58, 0.76, 0.42));
     vec3 fillDir = normalize(vec3(0.66, 0.42, -0.44));
     float keyLight = max(dot(N, keyDir), 0.0);
     float fillLight = max(dot(N, fillDir), 0.0);
     bool isRoof = N.y > 0.65;
 
-    // Deep dramatic teal-navy crevice Ambient Occlusion at street base + bright mint crown lift!
+    // Deep dramatic crevice Ambient Occlusion at street base + bright crown lift
     float baseAO = mix(0.28, 1.0, smoothstep(0.0, 0.28, clamp(vLocalY, 0.0, 1.0)));
     float heightLift = smoothstep(0.0, 1.0, clamp(vLocalY, 0.0, 1.0));
 
     vec3 baseCol = uBaseColor * vTint;
     vec3 roofCol = uRoofColor * vTint;
+    vec3 rimCol = mix(uRimColor, mix(vTint, vec3(1.0), 0.42), uUseInstanceRim);
 
     vec3 col;
     if (isRoof) {
-      // Bright luminous mint-aquamarine architectural rooftops catching overhead cyan glow!
-      col = roofCol * (0.76 + keyLight * 0.42) * mix(0.84, 1.15, heightLift);
-      col += uRimColor * fresnel * 0.26;
+      // Bright luminous architectural rooftops catching overhead light
+      col = roofCol * (0.74 + keyLight * 0.42) * mix(0.84, 1.15, heightLift);
+      col += rimCol * fresnel * 0.24;
     } else {
-      // Rich deep petrol-teal shadow side vs luminous turquoise-mint sunlit facade!
+      // Deep sculpted shadow side vs luminous sunlit facade
       float shade = 0.24 + keyLight * 0.88 + fillLight * 0.22;
-      col = baseCol * shade * baseAO * mix(0.66, 1.24, heightLift);
+      col = baseCol * shade * baseAO * mix(0.66, 1.22, heightLift);
 
       float horiz = abs(N.x) > abs(N.z) ? vWorldPos.z : vWorldPos.x;
 
@@ -99,9 +105,9 @@ const ARCH_BUILDING_FRAGMENT = /* glsl */ `
         col *= mix(0.76, 1.08, spandrel * 0.65 + mullion * 0.35);
         vec3 H = normalize(keyDir + V);
         float glassSpec = pow(max(dot(N, H), 0.0), 22.0);
-        col += uRimColor * glassSpec * 0.30 * spandrel;
+        col += rimCol * glassSpec * 0.28 * spandrel;
       } else if (uFacadeStyle < 1.5) {
-        // Style 1: Ribbed Brutalist Concrete (deep teal horizontal cornice bands)
+        // Style 1: Ribbed Brutalist Concrete (deep horizontal cornice bands)
         float fy = fract(vWorldPos.y * 1.5);
         float ledge = smoothstep(0.0, 0.15, fy) * (1.0 - smoothstep(0.80, 0.96, fy));
         float panel = smoothstep(0.0, 0.08, abs(fract(horiz * 1.6) - 0.5));
@@ -119,12 +125,12 @@ const ARCH_BUILDING_FRAGMENT = /* glsl */ `
         col *= mix(0.82, 1.08, rib) * mix(0.84, 1.04, band);
       }
 
-      // Subtle warm electric-yellow highway reflection kissing the street-level base!
+      // Subtle warm electric-yellow highway reflection kissing the street-level base
       float yellowBounce = exp(-max(vWorldPos.y, 0.0) * 1.15) * (0.4 + 0.6 * fillLight);
-      col += vec3(0.95, 0.86, 0.12) * yellowBounce * 0.10;
+      col += vec3(0.95, 0.86, 0.12) * yellowBounce * 0.09;
 
-      // Crisp luminous mint-cyan Fresnel edge highlight defining every architectural silhouette!
-      col += uRimColor * fresnel * (uFacadeStyle < 0.5 ? 0.34 : 0.24) * (0.45 + 0.55 * heightLift);
+      // Crisp luminous Fresnel edge highlight matching the building's district hue!
+      col += rimCol * fresnel * (uFacadeStyle < 0.5 ? 0.30 : 0.22) * (0.45 + 0.55 * heightLift);
     }
 
     float dist = length(cameraPosition - vWorldPos);
@@ -138,8 +144,8 @@ const ARCH_BUILDING_FRAGMENT = /* glsl */ `
 `;
 
 /**
- * Create a luminous CDPR mint-turquoise / deep-teal 3D architectural `ShaderMaterial`
- * with configurable facade finish (`0`=glass, `1`=brutalist, `2`=terraced, `3`=industrial).
+ * Create a luminous CDPR 3D architectural `ShaderMaterial` with configurable
+ * facade finish (`0`=glass, `1`=brutalist, `2`=terraced, `3`=industrial).
  */
 export function createHoloArchMaterial(
   THREE,
@@ -148,6 +154,7 @@ export function createHoloArchMaterial(
     roofColor = 0x5ffce6,
     rimColor = 0x86fff0,
     facadeStyle = 0,
+    useInstanceRim = false,
   } = {},
 ) {
   const uniforms = {
@@ -157,6 +164,7 @@ export function createHoloArchMaterial(
     uFogColor: { value: new THREE.Color(OCEAN_VOID_HEX) },
     uFogDensity: { value: 0.0014 },
     uFacadeStyle: { value: facadeStyle },
+    uUseInstanceRim: { value: useInstanceRim ? 1.0 : 0.0 },
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
@@ -475,45 +483,56 @@ function pickDistrictArchetype(b, rng) {
  * Build the 12-archetype sculpted architectural 3D Night City skyline + subtle
  * GPU-instanced rooftop crown accent strips & tall-spire aviation beacons.
  */
-export function buildInstancedSkyline(THREE, buildingList) {
+export function buildInstancedSkyline(THREE, buildingList, initialPalette = null) {
   const group = new THREE.Group();
   group.name = "NightCityArchitecturalSkyline";
 
   if (buildingList.length === 0) {
-    return { group, count: 0, setMapTexture: () => {}, update: () => {}, dispose: () => {} };
+    return {
+      group,
+      count: 0,
+      applyDistrictPalette: () => {},
+      setMapTexture: () => {},
+      update: () => {},
+      dispose: () => {},
+    };
   }
 
   const archetypes = createSkyscraperArchetypes(THREE);
 
-  // 4 distinct CDPR luminous mint-turquoise / deep-teal architectural finishes!
+  // Neutral luminance base shaders so per-district `instanceColor` drives EVERY district hue cleanly!
   const styleMaterials = [
-    // 0: Luminous Mint-Cyan Corporate Glass
+    // 0: Corporate Curtain-Wall Glass
     createHoloArchMaterial(THREE, {
-      baseColor: 0x169e9c,
-      roofColor: 0x62ffe8,
-      rimColor: 0x96fff2,
+      baseColor: 0x829096,
+      roofColor: 0xf4fafc,
+      rimColor: 0xffffff,
       facadeStyle: 0,
+      useInstanceRim: true,
     }),
-    // 1: Sculpted Teal-Emerald Brutalist Concrete
+    // 1: Brutalist Architectural Concrete
     createHoloArchMaterial(THREE, {
-      baseColor: 0x1b8e90,
-      roofColor: 0x52f2dc,
-      rimColor: 0x80fae8,
+      baseColor: 0x7c868c,
+      roofColor: 0xe6eff4,
+      rimColor: 0xffffff,
       facadeStyle: 1,
+      useInstanceRim: true,
     }),
-    // 2: Bright Aquamarine Urban Terraces
+    // 2: Urban Terraced Concrete/Steel
     createHoloArchMaterial(THREE, {
-      baseColor: 0x1fa6a2,
-      roofColor: 0x66ffea,
-      rimColor: 0x94fff0,
+      baseColor: 0x889298,
+      roofColor: 0xf6fbfd,
+      rimColor: 0xffffff,
       facadeStyle: 2,
+      useInstanceRim: true,
     }),
-    // 3: Deep Marine Industrial Steel & Docks
+    // 3: Industrial Ribbed Steel & Docks
     createHoloArchMaterial(THREE, {
-      baseColor: 0x147b84,
-      roofColor: 0x42decb,
-      rimColor: 0x72f5e6,
+      baseColor: 0x6f7c84,
+      roofColor: 0xd6e4ec,
+      rimColor: 0xffffff,
       facadeStyle: 3,
+      useInstanceRim: true,
     }),
   ];
 
@@ -525,7 +544,9 @@ export function buildInstancedSkyline(THREE, buildingList) {
   for (const b of buildingList) {
     const idx = pickDistrictArchetype(b, rng);
     const arch = archetypes[idx];
-    buckets[idx].push(b);
+    // Deterministic per-building luminance variation (`0.84..1.14`) so neighboring towers pop!
+    const shade = 0.84 + rng() * 0.30;
+    buckets[idx].push({ ...b, shade });
 
     // Restrained electric Cyberpunk Yellow & Crimson architectural roof accents
     if (b.h >= 5.6 && arch.crownY > 0 && rng() < 0.18) {
@@ -554,10 +575,9 @@ export function buildInstancedSkyline(THREE, buildingList) {
     }
   }
 
-  // Subtle cohesive turquoise-to-emerald architectural variation (matches CDPR diorama!)
-  const paletteTints = [0x9cf7ee, 0x80e8e0, 0xb8fff6, 0x70d8d4, 0x90eee8, 0xa8fcf2];
   const color = new THREE.Color();
   const dummy = new THREE.Object3D();
+  const instancedBuckets = [];
 
   buckets.forEach((list, idx) => {
     if (list.length === 0) return;
@@ -570,14 +590,32 @@ export function buildInstancedSkyline(THREE, buildingList) {
       dummy.scale.set(b.w, b.h, b.d);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
-
-      color.setHex(paletteTints[Math.floor(rng() * paletteTints.length)]);
-      mesh.setColorAt(i, color);
     });
     mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     group.add(mesh);
+    instancedBuckets.push({ mesh, list });
   });
+
+  const applyDistrictPalette = (paletteInput) => {
+    const palette = normalizeDistrictPalette(paletteInput ?? DEFAULT_DISTRICT_PALETTE);
+    const districtColors = new Map();
+    for (const [id, hex] of Object.entries(palette)) {
+      districtColors.set(id, new THREE.Color(hex));
+    }
+    const fallback = districtColors.get("city-center") ?? new THREE.Color(0x42f8e0);
+
+    for (const { mesh, list } of instancedBuckets) {
+      for (let i = 0; i < list.length; i += 1) {
+        const b = list[i];
+        const base = districtColors.get(b.district) ?? fallback;
+        color.copy(base).multiplyScalar(b.shade);
+        mesh.setColorAt(i, color);
+      }
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+  };
+
+  applyDistrictPalette(initialPalette);
 
   const extraDisposables = [];
 
@@ -621,6 +659,7 @@ export function buildInstancedSkyline(THREE, buildingList) {
   return {
     group,
     count: buildingList.length,
+    applyDistrictPalette,
     setMapTexture() {},
     update() {},
     dispose() {

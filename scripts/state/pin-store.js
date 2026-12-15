@@ -45,7 +45,18 @@ export function normalizePin(raw = {}, ctx = {}) {
   const { x, y } = clampPixel(raw.x, raw.y);
   const category = isValidCategory(raw.category) ? raw.category : "note";
   const gmOnly = ctx.isGM === false ? false : Boolean(raw.gmOnly);
-  const name = String(raw.name ?? "").trim().slice(0, 120) || "Night City Marker";
+  const rawName = String(raw.name ?? "")
+    .replace(/Пёсьего города/gi, "Дог-Тауна")
+    .replace(/Пёсий город/gi, "Дог-Таун");
+  const name = rawName.trim().slice(0, 120) || "Night City Marker";
+  const rawDistrict =
+    typeof raw.district === "string" && raw.district.trim()
+      ? raw.district
+          .replace(/Пёсьего города/gi, "Дог-Тауна")
+          .replace(/Пёсий город/gi, "Дог-Таун")
+          .trim()
+          .slice(0, 60)
+      : detectDistrict(x, y);
 
   return {
     id:
@@ -56,10 +67,7 @@ export function normalizePin(raw = {}, ctx = {}) {
     x,
     y,
     category,
-    district:
-      typeof raw.district === "string" && raw.district.trim()
-        ? raw.district.trim().slice(0, 60)
-        : detectDistrict(x, y),
+    district: rawDistrict,
     notes: String(raw.notes ?? "").slice(0, 4000),
     gmOnly,
     linkedUuid: String(raw.linkedUuid ?? "").trim().slice(0, 160),

@@ -23,6 +23,14 @@ import {
   saveAllPinsAsGM,
 } from "../state/pin-store.js";
 import {
+  DEFAULT_DISTRICT_PALETTE,
+  DISTRICT_PALETTE_ORDER,
+  DISTRICT_PALETTE_PRESETS,
+  getStoredDistrictPalette,
+  normalizeDistrictPalette,
+  saveDistrictPalette,
+} from "../state/district-palettes.js";
+import {
   broadcastPing,
   deletePin,
   onMapPing,
@@ -81,6 +89,8 @@ class NightCity3DOverlay {
     this.isTopView = false;
     this.mapStyle = "diorama";
     this.searchOpen = false;
+    this.paletteOpen = false;
+    this.districtPalette = { ...DEFAULT_DISTRICT_PALETTE };
     this.searchQuery = "";
     this.activeCategory = "all";
     this._pingUnsub = null;
@@ -120,6 +130,11 @@ class NightCity3DOverlay {
         this.#clearPlacementModes();
         return;
       }
+      if (this.paletteOpen) {
+        this.paletteOpen = false;
+        this.#renderPalettePopover();
+        return;
+      }
       if (this.searchOpen) {
         this.searchOpen = false;
         this.#renderSearchPopover();
@@ -136,6 +151,7 @@ class NightCity3DOverlay {
     window.addEventListener("keydown", this._keyHandler, { capture: true });
 
     try {
+      this.districtPalette = getStoredDistrictPalette();
       this.#mountDom();
       this.#mountEngine();
       this.refreshPins();
@@ -242,6 +258,15 @@ class NightCity3DOverlay {
   }
 
   /**
+   * Live-sync district colors when Foundry world settings update (e.g. GM changes palette).
+   */
+  refreshDistrictPalette() {
+    this.districtPalette = getStoredDistrictPalette();
+    this.engine?.setDistrictPalette?.(this.districtPalette);
+    if (this.paletteOpen) this.#renderPalettePopover();
+  }
+
+  /**
    * Sync 3D beacons, active card & search popover whenever filters or settings change.
    */
   refreshPins() {
@@ -301,6 +326,9 @@ class NightCity3DOverlay {
                </button>`
             : ""
         }
+        <button type="button" class="ncm3d-pill ncm3d-pill-icon" data-ncm-act="togglePalette" title="${esc("CPR_NCM.controls.paletteHint")}">
+          <i class="fa-solid fa-palette" aria-hidden="true"></i>
+        </button>
         <button type="button" class="ncm3d-pill ncm3d-pill-icon" data-ncm-act="toggleMapStyle" title="${esc("CPR_NCM.controls.mapStyleHint")}">
           <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
         </button>
@@ -324,21 +352,30 @@ class NightCity3DOverlay {
       </div>
 
       <div class="ncm3d-search-popover" data-ncm-search-pop hidden></div>
+      <div class="ncm3d-palette-popover" data-ncm-palette-pop hidden></div>
       <div class="ncm3d-mode-banner" data-ncm-banner hidden></div>
       <div class="ncm3d-pin-card" data-ncm-card hidden></div>
 
       <div class="ncm3d-hud-hint">${esc("CPR_NCM.controls.hint")}</div>
     `;
 
-    // Prevent canvas pointer capture from interfering with HUD buttons or search popover
+    // Prevent canvas pointer capture from interfering with HUD buttons or popovers
     root.addEventListener("pointerdown", (event) => {
-      if (event.target.closest("[data-ncm-act], [data-ncm-search-pop], [data-ncm-card]")) {
+      if (
+        event.target.closest(
+          "[data-ncm-act], [data-ncm-search-pop], [data-ncm-palette-pop], [data-ncm-card]",
+        )
+      ) {
         event.stopPropagation();
       }
     });
 
     root.addEventListener("wheel", (event) => {
-      if (event.target.closest("[data-ncm-search-pop], [data-ncm-card]")) {
+      if (
+        event.target.closest(
+          "[data-ncm-search-pop], [data-ncm-palette-pop], [data-ncm-card]",
+        )
+      ) {
         event.stopPropagation();
       }
     });
@@ -371,6 +408,7 @@ class NightCity3DOverlay {
       container,
       mapImageUrl,
       lang: resolveLang(),
+      districtPalette: this.districtPalette,
       onSelectPin: (pinId) => {
         this.focusPin(pinId);
       },
@@ -434,7 +472,37 @@ class NightCity3DOverlay {
     }
     if (action === "toggleSearch") {
       this.searchOpen = !this.searchOpen;
+      if (this.searchOpen && this.paletteOpen) {
+        this.paletteOpen = false;
+        this.#renderPalettePopover();
+      }
       this.#renderSearchPopover(true);
+      return;
+    }
+    if (action === "togglePalette") {
+      this.paletteOpen = !this.paletteOpen;
+      if (this.paletteOpen && this.searchOpen) {
+        this.searchOpen = false;
+        this.#renderSearchPopover();
+      }
+      this.#renderPalettePopover();
+      return;
+    }
+    if (action === "applyPreset") {
+      const presetId = target?.dataset?.preset;
+      const preset = DISTRICT_PALETTE_PRESETS[presetId];
+      if (!preset) return;
+      this.districtPalette = normalizeDistrictPalette(preset.colors);
+      this.engine?.setDistrictPalette?.(this.districtPalette);
+      await saveDistrictPalette(this.districtPalette);
+      this.#renderPalettePopover();
+      return;
+    }
+    if (action === "resetPalette") {
+      this.districtPalette = { ...DEFAULT_DISTRICT_PALETTE };
+      this.engine?.setDistrictPalette?.(this.districtPalette);
+      await saveDistrictPalette(this.districtPalette);
+      this.#renderPalettePopover();
       return;
     }
     if (action === "filterCat") {
@@ -658,6 +726,71 @@ class NightCity3DOverlay {
         }
       });
       if (focusInput) input.focus();
+    }
+  }
+
+  #renderPalettePopover() {
+    const pop = this.rootEl?.querySelector("[data-ncm-palette-pop]");
+    const toggleBtn = this.rootEl?.querySelector('[data-ncm-act="togglePalette"]');
+    toggleBtn?.classList.toggle("is-active", this.paletteOpen);
+    if (!pop) return;
+
+    if (!this.paletteOpen) {
+      pop.hidden = true;
+      return;
+    }
+
+    const lang = resolveLang();
+    const esc = (v) => foundry.utils.escapeHTML(String(v ?? ""));
+
+    const presetsHtml = Object.values(DISTRICT_PALETTE_PRESETS)
+      .map(
+        (p) =>
+          `<button type="button" class="ncm3d-cat-pill" data-ncm-act="applyPreset" data-preset="${esc(p.id)}">${esc(p[lang] ?? p.en)}</button>`,
+      )
+      .join("");
+
+    const rowsHtml = DISTRICT_PALETTE_ORDER.map((d) => {
+      const val = this.districtPalette[d.id] || DEFAULT_DISTRICT_PALETTE[d.id];
+      return `
+        <label class="ncm3d-palette-row">
+          <span class="ncm3d-palette-name">${esc(d[lang] ?? d.en)}</span>
+          <span class="ncm3d-palette-ctrl">
+            <code class="ncm3d-palette-hex" data-ncm-hex="${esc(d.id)}">${esc(val.toUpperCase())}</code>
+            <input type="color" class="ncm3d-palette-input" data-ncm-dist-color="${esc(d.id)}" value="${esc(val)}" aria-label="${esc(d[lang] ?? d.en)}" />
+          </span>
+        </label>
+      `;
+    }).join("");
+
+    pop.hidden = false;
+    pop.innerHTML = `
+      <div class="ncm3d-palette-head">
+        <strong>${esc(game.i18n.localize("CPR_NCM.controls.paletteTitle"))}</strong>
+        <button type="button" class="ncm3d-mini" data-ncm-act="resetPalette">
+          <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+          <span>${esc(game.i18n.localize("CPR_NCM.controls.paletteReset"))}</span>
+        </button>
+      </div>
+      <div class="ncm3d-cat-row">${presetsHtml}</div>
+      <div class="ncm3d-palette-list">${rowsHtml}</div>
+    `;
+
+    for (const input of pop.querySelectorAll("[data-ncm-dist-color]")) {
+      const distId = input.dataset.ncmDistColor;
+      input.addEventListener("input", (event) => {
+        const hex = String(event.currentTarget.value || "").toLowerCase();
+        this.districtPalette = normalizeDistrictPalette({
+          ...this.districtPalette,
+          [distId]: hex,
+        });
+        const hexEl = pop.querySelector(`[data-ncm-hex="${distId}"]`);
+        if (hexEl) hexEl.textContent = hex.toUpperCase();
+        this.engine?.setDistrictPalette?.(this.districtPalette);
+      });
+      input.addEventListener("change", async () => {
+        await saveDistrictPalette(this.districtPalette);
+      });
     }
   }
 

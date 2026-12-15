@@ -28,6 +28,13 @@ import {
   upsertPinInList,
 } from "../scripts/state/pin-store.js";
 import { getPinLodTier, resolveCp2077IconColor } from "../scripts/engine/pins-3d.js";
+import {
+  DEFAULT_DISTRICT_PALETTE,
+  deriveDistrictShaderColors,
+  DISTRICT_PALETTE_ORDER,
+  DISTRICT_PALETTE_PRESETS,
+  normalizeDistrictPalette,
+} from "../scripts/state/district-palettes.js";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 
@@ -159,5 +166,25 @@ describe("Starter Locations & 3D Pin Store", () => {
     assert.equal(resolveCp2077IconColor("note", false), "#fcee0a");
     assert.equal(resolveCp2077IconColor("ripperdoc", false), "#5efce8");
     assert.equal(resolveCp2077IconColor("ripperdoc", true), "#c084fc");
+  });
+
+  it("uses Дог-Таун localization and validates per-district color palettes & presets", () => {
+    const dogtownLabel = DISTRICT_LABELS.find((d) => d.id === "dogtown");
+    assert.equal(dogtownLabel.ru, "ДОГ-ТАУН");
+    assert.equal(DISTRICT_PALETTE_ORDER.length, 9);
+    assert.ok(DISTRICT_PALETTE_PRESETS.cdpr);
+    assert.ok(DISTRICT_PALETTE_PRESETS.districts);
+    assert.ok(DISTRICT_PALETTE_PRESETS.crimson);
+    assert.ok(DISTRICT_PALETTE_PRESETS.noir);
+
+    const normalized = normalizeDistrictPalette({
+      dogtown: "#FF2844",
+      watson: "not-a-color",
+    });
+    assert.equal(normalized.dogtown, "#ff2844");
+    assert.equal(normalized.watson, DEFAULT_DISTRICT_PALETTE.watson);
+
+    const derived = deriveDistrictShaderColors("#ff2844");
+    assert.ok(derived.baseHex > 0 && derived.roofHex > derived.baseHex);
   });
 });

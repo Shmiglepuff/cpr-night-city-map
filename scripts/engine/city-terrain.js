@@ -117,6 +117,8 @@ const DIORAMA_TERRAIN_FRAGMENT = /* glsl */ `
   uniform float uMode; // 0.0 = CDPR Turquoise/Yellow Diorama, 1.0 = True-color 4K Satellite/Tactical
   uniform vec3 uFogColor;
   uniform float uFogDensity;
+  uniform vec3 uBadlandsColor;
+  uniform vec3 uCityAccentColor;
 
   varying vec2 vUv;
   varying vec3 vWorldPos;
@@ -149,12 +151,12 @@ const DIORAMA_TERRAIN_FRAGMENT = /* glsl */ `
       float microDot = 1.0 - smoothstep(0.04, 0.095, length(dotUv));
       bayCol += vec3(0.008, 0.024, 0.038) * microDot * 0.34;
 
-      // 2. Dark obsidian-teal urban ground with crisp luminous cyan block footprints
+      // 2. Dark obsidian-teal urban ground with crisp luminous district accent footprints
       vec3 urbanBase = vec3(0.008, 0.020, 0.032);
       float blockMask = smoothstep(0.04, 0.24, lum) * (1.0 - smoothstep(0.16, 0.42, warmth));
-      vec3 urbanCol = mix(urbanBase, vec3(0.024, 0.155, 0.175), blockMask * 0.85);
+      vec3 urbanCol = mix(urbanBase, uCityAccentColor * 0.22, blockMask * 0.85);
       float lightGrey = smoothstep(0.16, 0.42, lum) * (1.0 - smoothstep(0.04, 0.14, sat));
-      urbanCol += vec3(0.055, 0.25, 0.27) * lightGrey * 0.72;
+      urbanCol += uCityAccentColor * 0.28 * lightGrey * 0.72;
 
       // 3. Brilliant glowing Cyberpunk Electric Yellow expressways (kept off Morro Rock tarmac)
       float notMorro = smoothstep(-44.0, -34.0, vWorldPos.x);
@@ -181,8 +183,8 @@ const DIORAMA_TERRAIN_FRAGMENT = /* glsl */ `
 
       float slopeGlow = smoothstep(0.02, 0.24, 1.0 - N.y);
       float meshFade = smoothstep(0.10, 0.65, vHillMask) * (0.30 + 0.70 * ridgeLift + 0.35 * slopeGlow);
-      hillCol += vec3(0.018, 0.048, 0.135) * fineGrid * meshFade;
-      hillCol += vec3(0.028, 0.075, 0.195) * contourLine * meshFade * 0.75;
+      hillCol += uBadlandsColor * 0.22 * fineGrid * meshFade;
+      hillCol += uBadlandsColor * 0.34 * contourLine * meshFade * 0.75;
 
       // Smooth glowing electric-yellow desert highways draped seamlessly over the rolling hills!
       float desertRoad = smoothstep(0.15, 0.34, lum) * isHill;
@@ -337,6 +339,8 @@ export function buildNightCityTerrain(THREE, mapTexture, mapImage = null) {
     uMode: { value: 0.0 },
     uFogColor: { value: new THREE.Color(OCEAN_VOID_HEX) },
     uFogDensity: { value: 0.0014 },
+    uBadlandsColor: { value: new THREE.Color(0x335cc8) },
+    uCityAccentColor: { value: new THREE.Color(0x42f8e0) },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -360,6 +364,11 @@ export function buildNightCityTerrain(THREE, mapTexture, mapImage = null) {
     },
     setDioramaMode(enabled) {
       uniforms.uMode.value = enabled ? 0.0 : 1.0;
+    },
+    applyDistrictPalette(palette) {
+      if (!palette) return;
+      if (palette.badlands) uniforms.uBadlandsColor.value.set(palette.badlands);
+      if (palette["city-center"]) uniforms.uCityAccentColor.value.set(palette["city-center"]);
     },
     update() {},
     dispose() {

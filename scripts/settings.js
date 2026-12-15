@@ -58,4 +58,14 @@ export function registerModuleSettings() {
     default: true,
     onChange: () => Hooks.callAll("cprNcmSyncTopBar"),
   });
+
+  game.settings.register(MODULE_ID, SETTINGS_KEYS.DISTRICT_PALETTE, {
+    scope: "world",
+    config: false,
+    type: Object,
+    default: {},
+    onChange: () => {
+      nightCityOverlay.refreshDistrictPalette();
+    },
+  });
 }
