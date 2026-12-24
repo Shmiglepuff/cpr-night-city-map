@@ -4,7 +4,7 @@
  */
 
 import { MODULE_ID, SETTINGS_KEYS } from "../data/constants.js";
-import nightCityOverlay from "./map-overlay.js";
+import nightCityOverlay from "./map-loader.js";
 
 const TOP_BAR_SELECTOR = "[data-cpr-ncm-topbar]";
 
@@ -12,9 +12,7 @@ export function syncTopBarDock() {
   const uiTop = document.getElementById("ui-top");
   if (!uiTop) return;
 
-  const showTopBar = Boolean(
-    game.settings.get(MODULE_ID, SETTINGS_KEYS.SHOW_TOP_BAR_BUTTON),
-  );
+  const showTopBar = Boolean(game.settings.get(MODULE_ID, SETTINGS_KEYS.SHOW_TOP_BAR_BUTTON));
   const existing = uiTop.querySelector(TOP_BAR_SELECTOR);
   if (!showTopBar) {
     existing?.remove();

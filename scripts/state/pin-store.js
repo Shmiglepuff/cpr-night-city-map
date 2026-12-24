@@ -1,3 +1,4 @@
+import { layerOf, visibleRecord } from "./map-data.js";
 /**
  * Lightweight World-Setting pin storage, normalization, permissions, and
  * starter Night City landmark seeding for the 3D Night City Map.
@@ -5,10 +6,7 @@
 
 import { MODULE_ID, SETTINGS_KEYS } from "../data/constants.js";
 import { isValidCategory } from "../data/categories.js";
-import {
-  NIGHT_CITY_LOCATIONS,
-  STARTER_PINS_VERSION,
-} from "../data/locations.js";
+import { NIGHT_CITY_LOCATIONS, STARTER_PINS_VERSION } from "../data/locations.js";
 import { clampPixel, detectDistrict } from "../engine/coords.js";
 
 /**
@@ -59,19 +57,21 @@ export function normalizePin(raw = {}, ctx = {}) {
       : detectDistrict(x, y);
 
   return {
-    id:
-      typeof raw.id === "string" && raw.id.trim()
-        ? raw.id.trim().slice(0, 64)
-        : generatePinId(),
+    id: typeof raw.id === "string" && raw.id.trim() ? raw.id.trim().slice(0, 64) : generatePinId(),
     name,
     x,
     y,
     category,
     district: rawDistrict,
+    ...(Number.isFinite(raw.elevation) ? { elevation: Math.max(0, Math.min(32, raw.elevation)) } : {}),
     notes: String(raw.notes ?? "").slice(0, 4000),
     gmOnly,
-    linkedUuid: String(raw.linkedUuid ?? "").trim().slice(0, 160),
-    linkedName: String(raw.linkedName ?? "").trim().slice(0, 120),
+    linkedUuid: String(raw.linkedUuid ?? "")
+      .trim()
+      .slice(0, 160),
+    linkedName: String(raw.linkedName ?? "")
+      .trim()
+      .slice(0, 120),
     authorId:
       typeof raw.authorId === "string" && raw.authorId.trim()
         ? raw.authorId.trim()
@@ -167,7 +167,11 @@ export function getStoredPins() {
  */
 export function getVisiblePins() {
   const isGM = Boolean(game.user?.isGM);
-  return getStoredPins().filter((pin) => !pin.gmOnly || isGM);
+  const lang = resolveLang();
+  const layers = game.settings.get(MODULE_ID, SETTINGS_KEYS.LAYERS) ?? {};
+  return getStoredPins()
+    .filter((pin) => isGM || (!pin.gmOnly && layers[layerOf(pin)] !== false))
+    .map((pin) => visibleRecord(pin, lang));
 }
 
 /**
@@ -207,9 +211,7 @@ export function mergeMissingStarterPins(existingPins, lang = resolveLang()) {
  */
 export async function ensureStarterPinsSeeded() {
   if (game.users.activeGM !== game.user) return;
-  const currentSeedVersion = Number(
-    game.settings.get(MODULE_ID, SETTINGS_KEYS.SEED_VERSION) || 0,
-  );
+  const currentSeedVersion = Number(game.settings.get(MODULE_ID, SETTINGS_KEYS.SEED_VERSION) || 0);
   if (currentSeedVersion >= STARTER_PINS_VERSION) return;
 
   const existing = getStoredPins();
@@ -218,9 +220,5 @@ export async function ensureStarterPinsSeeded() {
     await saveAllPinsAsGM(pins);
   }
   await game.settings.set(MODULE_ID, SETTINGS_KEYS.PINS_SEEDED, true);
-  await game.settings.set(
-    MODULE_ID,
-    SETTINGS_KEYS.SEED_VERSION,
-    STARTER_PINS_VERSION,
-  );
+  await game.settings.set(MODULE_ID, SETTINGS_KEYS.SEED_VERSION, STARTER_PINS_VERSION);
 }

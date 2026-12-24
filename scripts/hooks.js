@@ -3,7 +3,7 @@
  */
 
 import { MODULE_ID } from "./data/constants.js";
-import nightCityOverlay from "./ui/map-overlay.js";
+import nightCityOverlay from "./ui/map-loader.js";
 import { syncTopBarDock } from "./ui/top-bar.js";
 
 export function registerKeybindings() {

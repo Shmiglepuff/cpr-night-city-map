@@ -1,3 +1,11 @@
+import { DETAIL_VIEWS, DISTRICT_VIEWS, STREET_VIEWS } from "../data/views.js";
+import { MapHud, tr } from "./map-hud.js";
+import { BLOCK_VIEWS, FOOT_VIEWS } from "../data/views.js";
+import { toolsHTML, toggleLayer, syncButtons, updateMood, moods } from "./guide.js";
+import {Atlas} from "./atlas-ui.js";
+import { Operation } from "./operation.js";
+import { matchesPlace } from "../state/map-data.js";
+import { MODES, modePalette } from "../engine/presentation.js";
 /**
  * Full-screen frameless WebGL2 3D Night City overlay.
  * 98% pure interactive 3D cityscape with ultra-minimal translucent corner HUD
@@ -6,6 +14,7 @@
 
 import {
   DEFAULT_MAP_IMAGE,
+  OVERVIEW_IMAGE,
   MAP_ASSET_VERSION,
   MODULE_ID,
   SETTINGS_KEYS,
@@ -13,11 +22,7 @@ import {
 } from "../data/constants.js";
 import { getCategory, PIN_CATEGORIES } from "../data/categories.js";
 import { NightCity3DEngine } from "../engine/night-city-3d-engine.js";
-import {
-  getCp2077CategoryStyle,
-  getPinLodTier,
-  resolveCp2077IconColor,
-} from "../engine/pins-3d.js";
+import { getCp2077CategoryStyle, getPinLodTier, resolveCp2077IconColor } from "../engine/pins-3d.js";
 import {
   canUserCreatePin,
   canUserModifyPin,
@@ -35,17 +40,8 @@ import {
   normalizeDistrictPalette,
   saveDistrictPalette,
 } from "../state/district-palettes.js";
-import {
-  broadcastPing,
-  deletePin,
-  onMapPing,
-  savePin,
-} from "../state/socket-sync.js";
-import {
-  confirmDeletePin,
-  openLinkedDocument,
-  showPinDialog,
-} from "./pin-dialogs.js";
+import { broadcastPing, deletePin, onMapPing, savePin } from "../state/socket-sync.js";
+import { confirmDeletePin, openLinkedDocument, showPinDialog } from "./pin-dialogs.js";
 
 /**
  * Ensure the module stylesheet is present in `<head>` even if Foundry cached an
@@ -55,9 +51,7 @@ function ensureStylesheetLoaded() {
   const id = "cpr-ncm-runtime-css";
   if (document.getElementById(id)) return;
   const href = `modules/${MODULE_ID}/styles/night-city-map.css?v=${MAP_ASSET_VERSION}`;
-  const alreadyLinked = [...document.styleSheets].some((sheet) =>
-    sheet.href?.includes("night-city-map.css"),
-  );
+  const alreadyLinked = [...document.styleSheets].some((sheet) => sheet.href?.includes("night-city-map.css"));
   if (alreadyLinked) return;
   const link = document.createElement("link");
   link.id = id;
@@ -89,8 +83,7 @@ function hasOpenDialog() {
  */
 function renderCategoryGlyphSvg(categoryId) {
   const paths = {
-    ripperdoc:
-      '<path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>',
+    ripperdoc: '<path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>',
     fixer:
       '<polygon points="12,2.5 14.8,9.2 21.5,12 14.8,14.8 12,21.5 9.2,14.8 2.5,12 9.2,9.2" fill="currentColor"/>',
     gig: '<polygon points="10.2,4.5 13.8,4.5 13.1,14 10.9,14" fill="currentColor"/><circle cx="12" cy="18.2" r="2" fill="currentColor"/>',
@@ -122,7 +115,10 @@ class NightCity3DOverlay {
     this.movingPinId = null;
     this.isTopView = false;
     this.mapStyle = "diorama";
-    this.sidebarOpen = true;
+    this.sidebarOpen = false;
+    this.locked = false;
+    this.showIcons = true;
+    this.operation = new Operation(this);
     this.paletteOpen = false;
     this.districtPalette = { ...DEFAULT_DISTRICT_PALETTE };
     this.searchQuery = "";
@@ -148,12 +144,23 @@ class NightCity3DOverlay {
     ensureStylesheetLoaded();
 
     this.isOpen = true;
+    this.activeDistrict = null;
     this.selectedPinId = null;
     this.movingPinId = null;
     this.isTopView = false;
 
     // Register Escape in capture phase BEFORE mounting WebGL so nothing can trap the user
     this._keyHandler = (event) => {
+      if (
+        event.code === "Slash" &&
+        !event.target?.closest?.("input,textarea,select,dialog") &&
+        !hasOpenDialog()
+      ) {
+        event.preventDefault();
+        this.sidebarOpen = true;
+        this.#renderSidebar(true);
+        return;
+      }
       if (event.key !== "Escape") return;
       if (hasOpenDialog()) return;
 
@@ -161,7 +168,17 @@ class NightCity3DOverlay {
       event.stopPropagation();
       event.stopImmediatePropagation();
 
-      if (this.movingPinId || this.engine?.placeMode) {
+      if (this.atlas?.escape())return;
+      if (this.operation.tool) {
+        this.operation.stop();
+        return;
+      }
+      if (this.operation.open && this.mode === "agent") {
+        this.operation.open = false;
+        this.operation.refresh();
+        return;
+      }
+      if (this.hud?.trip || this.hud?.metro || this.movingPinId || this.engine?.placeMode) {
         this.#clearPlacementModes();
         return;
       }
@@ -170,13 +187,15 @@ class NightCity3DOverlay {
         this.#renderPalettePopover();
         return;
       }
-      if (
-        document.activeElement?.matches?.("[data-ncm-search-input]") &&
-        this.searchQuery
-      ) {
+      if (document.activeElement?.matches?.("[data-ncm-search-input]") && this.searchQuery) {
         this.searchQuery = "";
         document.activeElement.value = "";
         this.refreshPins();
+        return;
+      }
+      if (this.sidebarOpen) {
+        this.sidebarOpen = false;
+        this.#renderSidebar();
         return;
       }
       if (this.selectedPinId) {
@@ -191,14 +210,29 @@ class NightCity3DOverlay {
 
     try {
       this.districtPalette = getStoredDistrictPalette();
+      const saved = game.settings.get(MODULE_ID, SETTINGS_KEYS.MODE);
+      this.mode = MODES.includes(saved) ? saved : "agent";
+      this.enabledCategories = new Set(PIN_CATEGORIES.map((c) => c.id));
+      this.onlyKeyPins = false;
+      this.mapStyle = "diorama";
+      this.sidebarOpen = false;
+      this.paletteOpen = false;
+      this.showIcons = true;
+      this.searchQuery = "";
+      this.operation.tool = null;
+      this.operation.open = false;
+      if (!game.user.isGM) this.operation.draft = null;
       this.#mountDom();
+      this.hud = new MapHud(this.rootEl, resolveLang());
       this.#mountEngine();
+      this.atlas=new Atlas(this,()=>this.#clearPlacementModes());
+      this.#syncMode();
+      this.refreshPlan();
+      document.fonts.ready.then(() => this.engine?.wake());
       this.refreshPins();
     } catch (error) {
       console.error("[cpr-night-city-map] Failed to initialize 3D map:", error);
-      ui.notifications?.error(
-        `Night City 3D Map error: ${error?.message ?? error}`,
-      );
+      ui.notifications?.error(`Night City 3D Map error: ${error?.message ?? error}`);
       this.close();
       return;
     }
@@ -218,7 +252,7 @@ class NightCity3DOverlay {
   }
 
   /**
-   * Close and cleanly dispose all WebGL & DOM resources without ever throwing.
+   * Detach the UI. Keep one paused scene briefly for fast map toggles.
    */
   close() {
     this.isOpen = false;
@@ -238,12 +272,19 @@ class NightCity3DOverlay {
     this._pingUnsub = null;
 
     try {
-      this.engine?.dispose();
+      const engine = this.engine;
+      if (engine?.suspend()) {
+        this.#discardWarmScene();
+        this._warm = { engine, key: this._sceneKey, expires: performance.now() + 45000 };
+        this._expiry = window.setTimeout(() => this.#discardWarmScene(), 45000);
+      } else engine?.dispose();
     } catch (error) {
       console.warn("[cpr-night-city-map] WebGL dispose warning:", error);
     }
     this.engine = null;
 
+    this.atlas?.dispose();this.atlas=null;
+    this.hud = null;
     this.rootEl?.remove();
     this.rootEl = null;
 
@@ -275,18 +316,22 @@ class NightCity3DOverlay {
   focusPin(pinId) {
     const pin = getVisiblePins().find((p) => p.id === pinId);
     if (!pin) return;
+    this.activeDistrict = null;
     this.selectedPinId = pin.id;
-    this.engine?.flyToPixel(pin.x, pin.y, 34);
+    this.sidebarOpen = false;
+    this.showIcons = true;
+    this.#clearPlacementModes();
+    this.engine?.frame(pin);
+    this.#syncMode();
     this.refreshPins();
-    this.#renderSelectedCard();
   }
 
   /**
    * Return visible pins matching the active category checkboxes, key-only toggle & search query.
    */
-  #getFilteredPins() {
+  #getFilteredPins(visible = getVisiblePins()) {
     const query = this.searchQuery.trim().toLowerCase();
-    return getVisiblePins().filter((pin) => {
+    return visible.filter((pin) => {
       if (!this.enabledCategories.has(pin.category)) {
         return false;
       }
@@ -294,8 +339,7 @@ class NightCity3DOverlay {
         return false;
       }
       if (!query) return true;
-      const hay = `${pin.name} ${pin.district} ${pin.notes}`.toLowerCase();
-      return hay.includes(query);
+      return matchesPlace(pin, query);
     });
   }
 
@@ -313,32 +357,94 @@ class NightCity3DOverlay {
    */
   refreshPins() {
     if (!this.isOpen || !this.engine) return;
-    const filtered = this.#getFilteredPins();
     const allVisible = getVisiblePins();
-    if (
-      this.selectedPinId &&
-      !allVisible.some((p) => p.id === this.selectedPinId)
-    ) {
+    const filtered = this.#getFilteredPins(allVisible);
+    if (this.selectedPinId && !allVisible.some((p) => p.id === this.selectedPinId)) {
       this.selectedPinId = null;
     }
-    const allCategoriesEnabled =
-      this.enabledCategories.size === PIN_CATEGORIES.length;
-    const hasActiveFilter =
-      !allCategoriesEnabled ||
-      this.onlyKeyPins ||
-      Boolean(this.searchQuery.trim());
-    this.engine.setPins(filtered, this.selectedPinId, hasActiveFilter);
+    const allCategoriesEnabled = this.enabledCategories.size === PIN_CATEGORIES.length;
+    const hasActiveFilter = !allCategoriesEnabled || this.onlyKeyPins || Boolean(this.searchQuery.trim());
+    const selected = allVisible.find((p) => p.id === this.selectedPinId);
+    this.hud?.setPins(filtered, selected);
+    this.engine.setPins(
+      selected && !filtered.some((p) => p.id === selected.id) ? [...filtered, selected] : filtered,
+      this.selectedPinId,
+      hasActiveFilter,
+    );
+    this.#quick(allVisible);
     this.#renderSelectedCard();
     this.#renderSidebar();
     const badge = this.rootEl?.querySelector("[data-ncm-pin-count]");
     if (badge) badge.textContent = String(filtered.length);
   }
 
+  refreshMood() {
+    updateMood(this);
+  }
+  refreshPlan() {
+    if (this.isOpen && this.hud) this.operation.refresh();
+  }
+  #quick(visible) {
+    const el = this.rootEl?.querySelector("[data-quick]");
+    if (!el) return;
+    const esc = (v) => foundry.utils.escapeHTML(v);
+    const lang = resolveLang(),
+      ru = lang === "ru";
+    const name = ru ? "Районы" : "Districts";
+    const label = (d) => esc(d[lang] ?? d.en);
+    const options = (list) => list.map((d) => `<option value="${d.id}">${label(d)}</option>`).join("");
+    const current = [...DISTRICT_PALETTE_ORDER, ...DETAIL_VIEWS, ...STREET_VIEWS].find(
+      (d) => d.id === this.activeDistrict,
+    );
+    // Reset the select to its caption after each trip so a second choice
+    // of the same view will reframe it after a manual orbit.
+    el.innerHTML =
+      `<select data-ncm-tours aria-label="${name}" title="${name}">
+         <option disabled selected value="">${current ? label(current) : name}</option>
+         <optgroup label="${name}">${options(DISTRICT_PALETTE_ORDER)}</optgroup>
+         <optgroup label="${ru ? "На уровне улицы" : "At street level"}">${options(FOOT_VIEWS)}</optgroup>
+         <optgroup label="${ru ? "Улицы и фасады" : "Street views"}">${options(STREET_VIEWS)}</optgroup>
+         <optgroup label="${ru ? "Дома и дворы" : "Buildings and yards"}">${options(BLOCK_VIEWS)}</optgroup>
+         <optgroup label="${ru ? "Крупным планом" : "Close-ups"}">${options(DETAIL_VIEWS.filter((v) => !v.id.startsWith("block-") && !v.id.startsWith("foot-")))}</optgroup>
+       </select>` +
+      toolsHTML(ru, game.user.isGM) +
+      `<button type="button" data-ncm-act="reset">${esc(tr("city"))}</button>` +
+      ["nc-afterlife", "nc-arasaka-tower", "nc-dogtown-stadium"]
+        .map((id) => {
+          const pin = visible.find((p) => p.id === id);
+          return pin
+            ? `<button type="button" data-ncm-act="flyPin" data-pin-id="${id}" aria-pressed="${this.selectedPinId === id}">${esc(pin.name.split(" (")[0].split(" — ")[0].replace("EBM Petrochem Stadium Market", "EBM Stadium"))}</button>`
+            : "";
+        })
+        .join("");
+    syncButtons(this);
+    this.refreshMood();
+  }
+  #syncMode() {
+    const e = this.engine,
+      root = this.rootEl;
+    if (!e || !root) return;
+    root.dataset.mode = this.mode;
+    e.pinsLayer.showIcons = this.showIcons;
+    for (const b of root.querySelectorAll("[data-view]"))
+      b.setAttribute("aria-pressed", b.dataset.view === this.mode);
+    for (const [key, state] of [
+      ["lock", this.locked],
+      ["tags", this.showIcons],
+    ]) {
+      const b = root.querySelector('[data-ncm-act="' + key + '"]');
+      b.setAttribute("aria-pressed", state);
+      if (key === "lock")
+        b.querySelector("i").className = state ? "fa-solid fa-lock" : "fa-solid fa-lock-open";
+    }
+    this.isTopView = e.cameraRig.polar < 0.1;
+    root.querySelector("[data-ncm-angle-label]").textContent = this.isTopView ? "3D" : "2D";
+    this.refreshPlan();
+    e.wake();
+  }
   #mountDom() {
     const esc = (k) => foundry.utils.escapeHTML(game.i18n.localize(k));
-    const allowPlayers = Boolean(
-      game.settings.get(MODULE_ID, SETTINGS_KEYS.ALLOW_PLAYER_PINS),
-    );
+    const allowPlayers = Boolean(game.settings.get(MODULE_ID, SETTINGS_KEYS.ALLOW_PLAYER_PINS));
     const canCreate = canUserCreatePin(game.user, allowPlayers);
 
     const root = document.createElement("div");
@@ -355,8 +461,14 @@ class NightCity3DOverlay {
     root.innerHTML = `
       <div class="ncm3d-viewport" data-ncm3d-viewport style="position:absolute;inset:0;"></div>
 
+      <canvas class="ncm-ink" data-ncm-ink aria-hidden="true"></canvas>
+      <nav class="ncm-modes" aria-label="${esc("CPR_NCM.controls.openMap")}">
+        ${["agent", "night", "classic"].map((v) => `<button type="button" data-ncm-act="mode" data-view="${v}">${esc("CPR_NCM.map." + v)}</button>`).join("")}
+      </nav>
+      <div class="ncm-quick" data-quick></div>
+      <section data-operation hidden></section>
       <div class="ncm3d-hud-top-left" style="position:absolute;top:14px;left:16px;z-index:10;display:flex;align-items:center;gap:6px;">
-        <span class="ncm3d-logo">NIGHT CITY_ <span class="ncm3d-logo-tag">3D</span></span>
+        <span class="ncm-brand"><svg viewBox="0 0 65 40" fill="currentColor"><path d="M1 34 8 6h7l9 15 4-15h8l-7 28h-7L13 19 9 34zm32 0 7-28h24l-2 7H46l-4 14h16l-2 7zM48 17h15l-1 6H46z"/></svg><span>NIGHT CITY<small>2077</small></span></span>
         <button type="button" class="ncm3d-pill ncm3d-pill-icon ncm3d-sidebar-toggle ${this.sidebarOpen ? "is-active" : ""}" data-ncm-act="toggleSidebar" aria-expanded="${this.sidebarOpen ? "true" : "false"}" aria-controls="ncm3d-left-sidebar" aria-label="${esc("CPR_NCM.controls.sidebarHint")}" title="${esc("CPR_NCM.controls.sidebarHint")}">
           <i class="fa-solid fa-sliders" aria-hidden="true"></i>
         </button>
@@ -383,6 +495,21 @@ class NightCity3DOverlay {
                </button>`
             : ""
         }
+        <button type="button" class="ncm3d-pill ncm3d-pill-close" data-ncm-act="close" title="${esc("CPR_NCM.controls.closeHint")}">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i><span>${esc("CPR_NCM.controls.close")}</span>
+        </button>
+      </div>
+      <div class="ncm-tools">
+        ${game.user.isGM ? `<button type="button" class="ncm3d-pill ncm3d-pill-icon" data-ncm-act="plan" data-step="plan" title="${esc("CPR_NCM.map.plan")}" aria-label="${esc("CPR_NCM.map.plan")}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>` : ""}
+        ${[
+          ["tags", "map-pin"],
+          ["lock", "lock-open"],
+        ]
+          .map(
+            ([a, i]) =>
+              `<button type="button" class="ncm3d-pill ncm3d-pill-icon" data-ncm-act="${a}" title="${esc("CPR_NCM.map." + a)}" aria-label="${esc("CPR_NCM.map." + a)}"><i class="fa-solid fa-${i}"></i></button>`,
+          )
+          .join("")}
         <button type="button" class="ncm3d-pill ncm3d-pill-icon" data-ncm-act="togglePalette" title="${esc("CPR_NCM.controls.paletteHint")}">
           <i class="fa-solid fa-palette" aria-hidden="true"></i>
         </button>
@@ -402,24 +529,27 @@ class NightCity3DOverlay {
         <button type="button" class="ncm3d-pill ncm3d-pill-icon" data-ncm-act="reset" aria-label="${esc("CPR_NCM.controls.reset")}" title="${esc("CPR_NCM.controls.reset")}">
           <i class="fa-solid fa-compass" aria-hidden="true"></i>
         </button>
-        <button type="button" class="ncm3d-pill ncm3d-pill-close" data-ncm-act="close" title="${esc("CPR_NCM.controls.closeHint")}">
-          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-          <span>${esc("CPR_NCM.controls.close")}</span>
-        </button>
+
       </div>
 
       <div class="ncm3d-palette-popover" data-ncm-palette-pop hidden></div>
       <div class="ncm3d-mode-banner" data-ncm-banner hidden></div>
       <div class="ncm3d-pin-card" data-ncm-card hidden></div>
 
-      <div class="ncm3d-hud-hint">${esc("CPR_NCM.controls.hint")}</div>
+      <div class="ncm3d-hud-hint">${esc("CPR_NCM.map.overviewHint")}</div>
     `;
 
     // Prevent canvas pointer capture from interfering with HUD buttons, sidebar or popovers
+    const prepare = (event) => {
+      if (event.target.closest("[data-ncm-tours], [data-view='night'], [data-ncm-act='zoomIn']"))
+        this.engine?.prepareStreets();
+    };
+    root.addEventListener("pointerover", prepare);
+    root.addEventListener("focusin", prepare);
     root.addEventListener("pointerdown", (event) => {
       if (
         event.target.closest(
-          "[data-ncm-act], [data-ncm-sidebar], [data-ncm-palette-pop], [data-ncm-card]",
+          "[data-mood], [data-ncm-tours], [data-ncm-act], [data-ncm-sidebar], [data-ncm-palette-pop], [data-ncm-card]",
         )
       ) {
         event.stopPropagation();
@@ -427,13 +557,28 @@ class NightCity3DOverlay {
     });
 
     root.addEventListener("wheel", (event) => {
-      if (
-        event.target.closest(
-          "[data-ncm-sidebar], [data-ncm-palette-pop], [data-ncm-card]",
-        )
-      ) {
+      if (event.target.closest("[data-ncm-sidebar], [data-ncm-palette-pop], [data-ncm-card]")) {
         event.stopPropagation();
       }
+    });
+
+    root.addEventListener("change", (event) => {
+      if (event.target.matches("[data-mood]") && game.user.isGM && moods.includes(event.target.value)) {
+        game.settings
+          .set(MODULE_ID, SETTINGS_KEYS.MOOD, event.target.value)
+          .catch(() => ui.notifications.warn(tr("failed")))
+          .finally(() => this.refreshMood());
+        return;
+      }
+      const field = event.target.closest("[data-ncm-tours]");
+      if (!field || !Object.hasOwn(DISTRICT_VIEWS, field.value)) return;
+      this.#clearPlacementModes();
+      this.selectedPinId = null;
+      this.sidebarOpen = false;
+      this.activeDistrict = field.value;
+      this.engine.frameDistrict(this.activeDistrict);
+      this.#syncMode();
+      this.refreshPins();
     });
 
     root.addEventListener("click", (event) => {
@@ -441,11 +586,17 @@ class NightCity3DOverlay {
       if (!btn) return;
       event.preventDefault();
       event.stopPropagation();
-      this.#handleAction(btn.dataset.ncmAct, btn);
+      this.#handleAction(btn.dataset.ncmAct, btn).catch((error) => {
+        console.error(error);
+        ui.notifications?.warn(tr("failed"));
+      });
     });
 
     const searchInput = root.querySelector("[data-ncm-search-input]");
     if (searchInput) {
+      searchInput.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") root.querySelector(".ncm3d-search-row")?.click();
+      });
       searchInput.addEventListener("input", (event) => {
         this.searchQuery = event.currentTarget.value;
         this.refreshPins();
@@ -478,22 +629,65 @@ class NightCity3DOverlay {
     this.rootEl = root;
   }
 
+  #discardWarmScene() {
+    window.clearTimeout(this._expiry);
+    this._warm?.engine.dispose();
+    this._warm = null;
+  }
+
   #mountEngine() {
     const container = this.rootEl.querySelector("[data-ncm3d-viewport]");
-    const customImg = String(
-      game.settings.get(MODULE_ID, SETTINGS_KEYS.CUSTOM_MAP_IMAGE) || "",
-    ).trim();
+    const customImg = String(game.settings.get(MODULE_ID, SETTINGS_KEYS.CUSTOM_MAP_IMAGE) || "").trim();
 
-    const baseImg =
-      customImg ||
-      (this.mapStyle === "tactical" ? TACTICAL_MAP_IMAGE : DEFAULT_MAP_IMAGE);
+    const baseImg = customImg || DEFAULT_MAP_IMAGE;
+    this.baseImg = baseImg;
     const sep = baseImg.includes("?") ? "&" : "?";
     const mapImageUrl = `${baseImg}${sep}v=${MAP_ASSET_VERSION}`;
 
+    const economy = !!game.settings.get(MODULE_ID, SETTINGS_KEYS.ECONOMY);
+    const lang = resolveLang();
+    this._sceneKey = JSON.stringify([
+      game.world?.id,
+      game.user.id,
+      game.user.isGM,
+      lang,
+      mapImageUrl,
+      economy,
+    ]);
+    const warm = this._warm;
+    if (
+      warm &&
+      warm.key === this._sceneKey &&
+      warm.expires > performance.now() &&
+      !warm.engine.renderer.getContext().isContextLost() &&
+      warm.engine.economy === economy
+    ) {
+      window.clearTimeout(this._expiry);
+      this._warm = null;
+      this.engine = warm.engine;
+      this.engine.resume(container, this.mode, this.districtPalette);
+      return;
+    }
+    this.#discardWarmScene();
+    container.dataset.loading = lang === "ru" ? "Загрузка города…" : "Loading city…";
     this.engine = new NightCity3DEngine({
+      onReady: () => {
+        if (this.engine?.container) delete this.engine.container.dataset.loading;
+      },
       container,
       mapImageUrl,
-      lang: resolveLang(),
+      mode: this.mode,
+      economy,
+      onDetailError: () =>
+        ui.notifications?.warn(
+          lang === "ru"
+            ? "Детали улиц не загрузились. Карта доступна. Когда связь восстановится, обновите страницу."
+            : "Street details unavailable. The map is still usable. Reload the page when the connection returns.",
+        ),
+      previewUrl: customImg ? null : OVERVIEW_IMAGE + "?v=" + MAP_ASSET_VERSION,
+      onFrame: (e) => this.hud?.draw(e),
+      onReset: () => this.#resetSelection(),
+      lang,
       districtPalette: this.districtPalette,
       onSelectPin: (pinId) => {
         this.focusPin(pinId);
@@ -509,6 +703,11 @@ class NightCity3DOverlay {
           return;
         }
 
+        if(this.atlas?.place(coords))return;
+        if (this.operation.tool) {
+          this.operation.add(coords);
+          return;
+        }
         if (this.movingPinId) {
           const pin = getVisiblePins().find((p) => p.id === this.movingPinId);
           this.#clearPlacementModes();
@@ -518,6 +717,7 @@ class NightCity3DOverlay {
             x: coords.x,
             y: coords.y,
             district: coords.district,
+            elevation: coords.elevation,
           });
           if (!res.ok) this.#warnError(res.reason);
           else this.refreshPins();
@@ -526,16 +726,14 @@ class NightCity3DOverlay {
 
         if (this.engine?.placeMode || event.shiftKey) {
           this.#clearPlacementModes();
-          const created = await showPinDialog(
-            { x: coords.x, y: coords.y, district: coords.district },
-            false,
-          );
+          const created = await showPinDialog({ ...coords }, false);
           if (!created) return;
           const res = await savePin(created);
           if (!res.ok) {
             this.#warnError(res.reason);
             return;
           }
+          this.activeDistrict = null;
           this.selectedPinId = res.pin.id;
           this.refreshPins();
           this.engine?.flyToPixel(res.pin.x, res.pin.y, 34);
@@ -552,6 +750,58 @@ class NightCity3DOverlay {
   }
 
   async #handleAction(action, target = null) {
+    const engine = this.engine;
+    engine?.wake();
+    if(action==="drive"){if(this.hud.trip)this.#clearPlacementModes();else this.atlas.openTrip();return}
+    if (["metro", "guide"].includes(action)) {
+      const was = action === "drive" ? !!this.hud.trip : action === "metro" && this.hud.metro;
+      this.#clearPlacementModes();
+      if (!was) toggleLayer(this, action, resolveLang() === "ru");
+      return;
+    }
+    if (action === "mode") {
+      const next = target.dataset.view;
+      if (!MODES.includes(next) || next === this.mode) return;
+      this.operation.open = false;
+      this.#clearPlacementModes();
+      this.mode = next;
+      const pin = getVisiblePins().find((p) => p.id === this.selectedPinId);
+      engine.setMode(next, pin, this.locked || !!this.activeDistrict);
+      this.#syncMode();
+      this.#renderPalettePopover();
+      await game.settings.set(MODULE_ID, SETTINGS_KEYS.MODE, next);
+      return;
+    }
+    if (action === "plan") {
+      if (this.movingPinId || !this.operation.tool) this.#clearPlacementModes();
+      await this.operation.action(target.dataset.step);
+      return;
+    }
+    if (action === "lock" || action === "tags") {
+      if (action === "lock") this.locked = !this.locked;
+      else this.showIcons = !this.showIcons;
+      this.#syncMode();
+      return;
+    }
+    if (action === "layer" && game.user.isGM) {
+      const key = target.dataset.layer;
+      if (!["story", "archive"].includes(key)) return;
+      const layers = game.settings.get(MODULE_ID, SETTINGS_KEYS.LAYERS) ?? {};
+      await game.settings.set(MODULE_ID, SETTINGS_KEYS.LAYERS, {
+        ...layers,
+        [key]: layers[key] === false,
+      });
+      this.refreshPins();
+      return;
+    }
+    if (action === "stations") {
+      this.searchQuery = "NCART";
+      this.onlyKeyPins = false;
+      this.enabledCategories = new Set(PIN_CATEGORIES.map((c) => c.id));
+      this.rootEl.querySelector("[data-ncm-search-input]").value = this.searchQuery;
+      this.refreshPins();
+      return;
+    }
     if (action === "close") {
       this.close();
       return;
@@ -589,6 +839,8 @@ class NightCity3DOverlay {
       return;
     }
     if (action === "filterAll") {
+      this.searchQuery = "";
+      this.rootEl.querySelector("[data-ncm-search-input]").value = "";
       this.enabledCategories = new Set(PIN_CATEGORIES.map((c) => c.id));
       this.onlyKeyPins = false;
       this.refreshPins();
@@ -620,24 +872,18 @@ class NightCity3DOverlay {
     }
     if (action === "restoreStarters") {
       if (!game.user?.isGM) return;
-      const { pins, addedCount } = mergeMissingStarterPins(
-        getStoredPins(),
-        resolveLang(),
-      );
+      const { pins, addedCount } = mergeMissingStarterPins(getStoredPins(), resolveLang());
       if (addedCount > 0) {
         await saveAllPinsAsGM(pins);
       }
-      ui.notifications?.info(
-        game.i18n.format("CPR_NCM.toast.restoredCount", { count: addedCount }),
-      );
+      ui.notifications?.info(game.i18n.format("CPR_NCM.toast.restoredCount", { count: addedCount }));
       this.refreshPins();
       return;
     }
     if (action === "reset") {
-      this.isTopView = false;
-      this.engine?.cameraRig.reset();
-      const lbl = this.rootEl?.querySelector("[data-ncm-angle-label]");
-      if (lbl) lbl.textContent = "3D";
+      this.#clearPlacementModes();
+      engine.frame();
+      this.#resetSelection();
       return;
     }
     if (action === "zoomIn") {
@@ -650,17 +896,13 @@ class NightCity3DOverlay {
     }
     if (action === "toggleMapStyle") {
       this.mapStyle =
-        this.mapStyle === "diorama"
-          ? "satellite"
-          : this.mapStyle === "satellite"
-            ? "tactical"
-            : "diorama";
-      const nextImg =
-        this.mapStyle === "tactical" ? TACTICAL_MAP_IMAGE : DEFAULT_MAP_IMAGE;
+        this.mapStyle === "diorama" ? "satellite" : this.mapStyle === "satellite" ? "tactical" : "diorama";
+      const nextImg = this.mapStyle === "tactical" ? TACTICAL_MAP_IMAGE : this.baseImg;
       this.engine?.setMapImage(
-        `${nextImg}?v=${MAP_ASSET_VERSION}`,
+        `${nextImg}${nextImg.includes("?") ? "&" : "?"}v=${MAP_ASSET_VERSION}`,
         this.mapStyle === "diorama",
       );
+      target.title = tr(this.mapStyle);
       this.rootEl
         ?.querySelector('[data-ncm-act="toggleMapStyle"]')
         ?.classList.toggle("is-active", this.mapStyle !== "diorama");
@@ -668,9 +910,9 @@ class NightCity3DOverlay {
     }
     if (action === "toggleAngle") {
       this.isTopView = !this.isTopView;
-      this.engine?.cameraRig.setViewPreset(this.isTopView ? "top" : "3d");
+      this.engine?.setViewPreset(this.isTopView ? "top" : "3d");
       const lbl = this.rootEl?.querySelector("[data-ncm-angle-label]");
-      if (lbl) lbl.textContent = this.isTopView ? "2D" : "3D";
+      if (lbl) lbl.textContent = this.isTopView ? "3D" : "2D";
       return;
     }
     if (action === "place") {
@@ -679,9 +921,7 @@ class NightCity3DOverlay {
       if (next) {
         this.engine?.setPlaceMode(true);
         this.#setBanner(game.i18n.localize("CPR_NCM.toast.clickToPlace"));
-        this.rootEl
-          ?.querySelector('[data-ncm-act="place"]')
-          ?.classList.add("is-active");
+        this.rootEl?.querySelector('[data-ncm-act="place"]')?.classList.add("is-active");
       }
       return;
     }
@@ -689,6 +929,10 @@ class NightCity3DOverlay {
     const pin = getVisiblePins().find((p) => p.id === this.selectedPinId);
     if (!pin) return;
 
+    if (action === "focus") {
+      this.focusPin(pin.id);
+      return;
+    }
     if (action === "cardClose") {
       this.selectedPinId = null;
       this.refreshPins();
@@ -713,9 +957,7 @@ class NightCity3DOverlay {
       this.#clearPlacementModes();
       this.movingPinId = pin.id;
       this.engine?.setPlaceMode(true);
-      this.#setBanner(
-        game.i18n.format("CPR_NCM.toast.clickToMove", { name: pin.name }),
-      );
+      this.#setBanner(game.i18n.format("CPR_NCM.toast.clickToMove", { name: pin.name }));
       return;
     }
     if (action === "edit") {
@@ -739,13 +981,25 @@ class NightCity3DOverlay {
     }
   }
 
+  #resetSelection() {
+    this.activeDistrict = null;
+    this.selectedPinId = null;
+    this.#syncMode();
+    this.refreshPins();
+  }
+
   #clearPlacementModes() {
+    this.atlas?.cancel();
+    if (this.hud) {
+      this.hud.trip = null;
+      this.hud.metro = false;
+      syncButtons(this);
+    }
+    if (this.operation.tool) this.operation.stop();
     this.movingPinId = null;
     this.engine?.setPlaceMode(false);
     this.#setBanner("");
-    this.rootEl
-      ?.querySelector('[data-ncm-act="place"]')
-      ?.classList.remove("is-active");
+    this.rootEl?.querySelector('[data-ncm-act="place"]')?.classList.remove("is-active");
   }
 
   #setBanner(text) {
@@ -762,9 +1016,7 @@ class NightCity3DOverlay {
 
   #soloCategory(catId) {
     const isAlreadySolo =
-      this.enabledCategories.size === 1 &&
-      this.enabledCategories.has(catId) &&
-      !this.onlyKeyPins;
+      this.enabledCategories.size === 1 && this.enabledCategories.has(catId) && !this.onlyKeyPins;
     if (isAlreadySolo) {
       this.enabledCategories = new Set(PIN_CATEGORIES.map((c) => c.id));
     } else {
@@ -794,9 +1046,7 @@ class NightCity3DOverlay {
 
     const esc = (v) => foundry.utils.escapeHTML(String(v ?? ""));
     const allVisible = getVisiblePins();
-    const filtered = this.#getFilteredPins().sort((a, b) =>
-      a.name.localeCompare(b.name),
-    );
+    const filtered = this.#getFilteredPins(allVisible).sort((a, b) => a.name.localeCompare(b.name));
 
     // Count total visible pins per category
     const counts = new Map();
@@ -804,9 +1054,7 @@ class NightCity3DOverlay {
       counts.set(pin.category, (counts.get(pin.category) ?? 0) + 1);
     }
 
-    const allChecked =
-      this.enabledCategories.size === PIN_CATEGORIES.length &&
-      !this.onlyKeyPins;
+    const allChecked = this.enabledCategories.size === PIN_CATEGORIES.length && !this.onlyKeyPins;
     const soloHint = game.i18n.localize("CPR_NCM.controls.soloHint");
 
     const filterRows = PIN_CATEGORIES.map((c) => {
@@ -850,18 +1098,26 @@ class NightCity3DOverlay {
          </button>`
       : "";
 
+    const layers = game.settings.get(MODULE_ID, SETTINGS_KEYS.LAYERS) ?? {};
+    const publicControls = game.user?.isGM
+      ? `<div class="ncm-public"><small>${esc(tr("public"))}</small>${["story", "archive"].map((key) => `<button type="button" class="ncm3d-mini" data-ncm-act="layer" data-layer="${key}" aria-pressed="${layers[key] !== false}"><i class="fa-solid fa-eye${layers[key] === false ? "-slash" : ""}"></i>${esc(tr(key))}</button>`).join("")}</div>`
+      : "";
+    const expanded = body.querySelector("details")?.open ?? false;
     body.innerHTML = `
       <div class="ncm3d-quick-bar">
         <button type="button" class="ncm3d-quick-btn ${allChecked ? "is-active" : ""}" data-ncm-act="filterAll">${esc(game.i18n.localize("CPR_NCM.controls.filterAll"))}</button>
         <button type="button" class="ncm3d-quick-btn ${this.onlyKeyPins ? "is-active" : ""}" data-ncm-act="filterKeyOnly">${esc(game.i18n.localize("CPR_NCM.controls.filterKeyOnly"))}</button>
         <button type="button" class="ncm3d-quick-btn ${this.enabledCategories.size === 0 ? "is-active" : ""}" data-ncm-act="filterNone">${esc(game.i18n.localize("CPR_NCM.controls.filterNone"))}</button>
       </div>
-      <div class="ncm3d-filter-list" role="group" aria-label="${esc(game.i18n.localize("CPR_NCM.controls.sidebarTitle"))}">${filterRows}</div>
+      <div class="ncm-filter-links"><button type="button" class="ncm3d-mini" data-ncm-act="stations">${esc(tr("stations"))}</button></div>
+      <details ${expanded ? "open" : ""}><summary>${esc(tr("filter"))}</summary>
+      <div class="ncm3d-filter-list" role="group" aria-label="${esc(game.i18n.localize("CPR_NCM.controls.sidebarTitle"))}">${filterRows}</div></details>
       <div class="ncm3d-loc-head">
         <span>${esc(game.i18n.localize("CPR_NCM.controls.locationsHeader"))}</span>
         <span class="ncm3d-loc-count">${filtered.length} / ${allVisible.length}</span>
       </div>
       <div class="ncm3d-search-list">${locRows || `<div class="ncm3d-search-empty">${esc(game.i18n.localize("CPR_NCM.controls.noResults"))}</div>`}</div>
+      ${publicControls}
       ${gmRestore}
     `;
 
@@ -891,8 +1147,9 @@ class NightCity3DOverlay {
       )
       .join("");
 
+    const displayPalette = modePalette(this.mode, this.districtPalette);
     const rowsHtml = DISTRICT_PALETTE_ORDER.map((d) => {
-      const val = this.districtPalette[d.id] || DEFAULT_DISTRICT_PALETTE[d.id];
+      const val = displayPalette[d.id];
       return `
         <label class="ncm3d-palette-row">
           <span class="ncm3d-palette-name">${esc(d[lang] ?? d.en)}</span>
@@ -947,9 +1204,7 @@ class NightCity3DOverlay {
 
     const esc = (v) => foundry.utils.escapeHTML(String(v ?? ""));
     const cat = getCategory(pin.category);
-    const allowPlayers = Boolean(
-      game.settings.get(MODULE_ID, SETTINGS_KEYS.ALLOW_PLAYER_PINS),
-    );
+    const allowPlayers = Boolean(game.settings.get(MODULE_ID, SETTINGS_KEYS.ALLOW_PLAYER_PINS));
     const canModify = canUserModifyPin(game.user, pin, allowPlayers);
 
     card.style.setProperty("--ncm-accent", cat.color);
@@ -965,6 +1220,7 @@ class NightCity3DOverlay {
       </div>
       ${pin.notes ? `<p class="ncm3d-card-notes">${esc(pin.notes)}</p>` : ""}
       <div class="ncm3d-card-actions">
+        <button type="button" class="ncm3d-mini ncm-focus" data-ncm-act="focus">${esc(tr("go"))} ↗</button>
         <button type="button" class="ncm3d-mini" data-ncm-act="ping">
           <i class="fa-solid fa-satellite-dish" aria-hidden="true"></i>
           <span>${esc(game.i18n.localize("CPR_NCM.action.ping"))}</span>
@@ -999,11 +1255,7 @@ class NightCity3DOverlay {
 
   #warnError(reason) {
     ui.notifications?.warn(
-      game.i18n.localize(
-        reason === "no-gm"
-          ? "CPR_NCM.toast.noActiveGm"
-          : "CPR_NCM.toast.noPermission",
-      ),
+      game.i18n.localize(reason === "no-gm" ? "CPR_NCM.toast.noActiveGm" : "CPR_NCM.toast.noPermission"),
     );
   }
 }

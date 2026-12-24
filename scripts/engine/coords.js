@@ -3,6 +3,25 @@
  * Night City map artwork space and the centered Three.js 3D world (268.8 x 151.2).
  */
 
+const DOGTOWN = [
+  [1270, 1165],
+  [1318, 1155],
+  [1450, 1110],
+  [1544, 1160],
+  [1560, 1322],
+  [1485, 1420],
+  [1320, 1410],
+  [1270, 1360],
+];
+function insidePolygon(x, y, points) {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [a, b] = points[i],
+      [c, d] = points[j];
+    if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) inside = !inside;
+  }
+  return inside;
+}
 export const MAP_PIXEL_WIDTH = 2688;
 export const MAP_PIXEL_HEIGHT = 1512;
 export const WORLD_SCALE = 0.1;
@@ -47,10 +66,7 @@ export function pixelToWorld(px, py) {
  * @returns {{ x: number, y: number }}
  */
 export function worldToPixel(wx, wz) {
-  return clampPixel(
-    wx / WORLD_SCALE + MAP_PIXEL_WIDTH / 2,
-    wz / WORLD_SCALE + MAP_PIXEL_HEIGHT / 2,
-  );
+  return clampPixel(wx / WORLD_SCALE + MAP_PIXEL_WIDTH / 2, wz / WORLD_SCALE + MAP_PIXEL_HEIGHT / 2);
 }
 
 /**
@@ -70,8 +86,8 @@ export function detectDistrict(px, py) {
   if (px >= 1060 && px <= 1495 && py >= 565 && py <= 890) return "city-center";
   // Watson (North peninsula: Northside, Little China, Kabuki, Waterfront)
   if (px >= 880 && px <= 1650 && py < 565) return "watson";
-  // Dogtown (walled southern stadium combat zone)
-  if (px >= 1270 && px <= 1560 && py >= 1110 && py <= 1420) return "dogtown";
+  // Approximate the checkpoint and stadium perimeter, keeping the flats outside.
+  if (py >= 1110 && py <= 1420 && insidePolygon(px, py, DOGTOWN)) return "dogtown";
   // Pacifica (southwestern coast)
   if (px >= 760 && px < 1270 && py >= 1090) return "pacifica";
   // Heywood (south-central urban core)
@@ -79,7 +95,7 @@ export function detectDistrict(px, py) {
   // Westbrook (Japantown, Charter Hill, North Oak hills)
   if (px > 1495 && px <= 2020 && py >= 340 && py <= 895) return "westbrook";
   // Santo Domingo (Arroyo & Rancho Coronado southeast)
-  if (px > 1540 && px <= 2060 && py > 895 && py <= 1410) return "santo-domingo";
+  if (px > 1540 && px < 2060 && py > 895 && py <= 1410) return "santo-domingo";
   // Outer desert Badlands
   return px < 980 ? "bay" : "badlands";
 }

@@ -1,7 +1,7 @@
 {
   "name": "cpr-night-city-map",
-  "version": "4.2.2",
-  "description": "Real-time Three.js 3D Night City Interactive Map module for Cyberpunk RED in Foundry VTT v14",
+  "version": "4.16.0",
+  "description": "Night City 2077 for Foundry VTT 14. WebGL map with Agent, Night Shift and Classic modes, bilingual search, Blender landmarks, shared GM operation overlays, linked pins and multiplayer pings.",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -15,5 +15,8 @@
   },
   "engines": {
     "node": ">=20.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
   }
 }

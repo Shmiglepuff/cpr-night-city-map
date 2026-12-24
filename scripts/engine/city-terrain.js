@@ -1,13 +1,5 @@
-/**
- * Official CDPR Cyberpunk 2077 Promo-Map 3D Diorama Ground & Terrain Renderer:
- * - Deep velvety midnight-slate Del Coronado Bay & canals (`#0f1a24`).
- * - Brilliant electric Cyberpunk Yellow (`#fcee0a`) illuminated expressways,
- *   cloverleafs, bridges, and smooth desert highways extracted at 4K sharpness.
- * - Organic, smoothly-transitioned 3D Badlands & North Oak rolling mountain
- *   ridges wrapped in an understated, ultra-fine dark cobalt-indigo topographic
- *   mesh (ZERO straight cliff walls, ZERO road zig-zags, ZERO coarse blue triangles!).
- */
-
+import { surfaceGLSL, surfaceUniforms } from "./surfaces.js";
+import { shadowGLSL, shadowUniforms } from "./relief.js";
 import {
   detectDistrict,
   MAP_PIXEL_HEIGHT,
@@ -82,13 +74,7 @@ function smoothGrid(grid, cols, rows, passes = 4) {
       const r2 = Math.min(rows - 1, r + 1) * cols;
       const r3 = Math.min(rows - 1, r + 2) * cols;
       for (let c = 0; c < cols; c += 1) {
-        grid[rM + c] =
-          (tmp[r0 + c] +
-            tmp[r1 + c] * 2 +
-            tmp[rM + c] * 3 +
-            tmp[r2 + c] * 2 +
-            tmp[r3 + c]) /
-          9;
+        grid[rM + c] = (tmp[r0 + c] + tmp[r1 + c] * 2 + tmp[rM + c] * 3 + tmp[r2 + c] * 2 + tmp[r3 + c]) / 9;
       }
     }
   }
@@ -113,8 +99,11 @@ const DIORAMA_TERRAIN_VERTEX = /* glsl */ `
 `;
 
 const DIORAMA_TERRAIN_FRAGMENT = /* glsl */ `
+  ${shadowGLSL}
+  ${surfaceGLSL}
   uniform sampler2D uMap;
   uniform float uMode; // 0.0 = CDPR Turquoise/Yellow Diorama, 1.0 = True-color 4K Satellite/Tactical
+  uniform float uPresentation;
   uniform vec3 uFogColor;
   uniform float uFogDensity;
   uniform vec3 uBadlandsColor;
@@ -131,11 +120,11 @@ const DIORAMA_TERRAIN_FRAGMENT = /* glsl */ `
     float camDist = length(cameraPosition - vWorldPos);
     float lum = dot(src, vec3(0.2126, 0.7152, 0.0722));
 
-    vec3 col;
+    vec3 col=vec3(0.0);
 
     if (uMode > 0.5) {
       col = src;
-    } else {
+    } else if (uPresentation<0.5) {
       // === OFFICIAL CDPR CYBERPUNK 2077 3D DIORAMA PALETTE ===
       float warmth = clamp((src.r - src.b) * 2.6, 0.0, 1.0);
       float sat = max(max(src.r, src.g), src.b) - min(min(src.r, src.g), src.b);
@@ -206,8 +195,82 @@ const DIORAMA_TERRAIN_FRAGMENT = /* glsl */ `
 
     // Seamless outer-edge alpha fade melting invisibly into midnight indigo horizon
     float edgeFade =
-      smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x) *
-      smoothstep(0.0, 0.06, vUv.y) * smoothstep(1.0, 0.94, vUv.y);
+      smoothstep(0.0, 0.06, vUv.x) * (1.0-smoothstep(0.94, 1.0, vUv.x)) *
+      smoothstep(0.0, 0.06, vUv.y) * (1.0-smoothstep(0.94, 1.0, vUv.y));
+
+
+   if(uPresentation>0.5 && uMode<0.5){
+     float hill=smoothstep(.04,.77,vHillMask);
+     float warm=clamp((src.r-src.b)*2.6,0.,1.);
+     float road=smoothstep(.095,.67,warm)*smoothstep(.055,.38,lum);
+     float str=smoothstep(.06,.35,lum);
+     float land=smoothstep(.018,.119,lum);
+     vec3 ink=vec3(.004,.012,.022);
+     vec3 surface=ink+vec3(.018,.066,.10)*str;
+     vec3 lines=vec3(.58,.04,.034);
+     vec3 ridges=vec3(.012,.036,.059);
+     if(uPresentation>1.5){
+       ink=vec3(.005,.007,.023);
+       surface=ink+vec3(.026,.052,.09)*str;
+       lines=vec3(1.,.32,.052);
+       ridges=vec3(.025,.013,.047);
+     }
+     vec2 griduv=vWorldPos.xz*.2;
+     vec2 q=abs(fract(griduv-.5)-.5)/max(fwidth(griduv),vec2(.0001));
+     float grid=1.-min(min(q.x,q.y),1.);
+     float plus=(1.-min(min(q.x,q.y),1.))*max(0.,1.-max(q.x,q.y)*.28);
+     float contour=abs(fract(vWorldPos.y*.78)-.5)/max(.002,fwidth(vWorldPos.y*.78));
+     vec3 ocean=ink+vec3(.013,.052,.066)*(grid*.28+plus);
+     vec3 high=ink+ridges*(.4+max(0.,N.x*.53+N.z*.5))+ridges*max(0.,1.-contour)*.6;
+     col=mix(mix(ocean,surface,land),high,hill);
+     float level=mix(road,smoothstep(.16,.42,lum)*.55,hill);
+     // Hide source image softness in close-up; let road geometry and the
+     // fine pavement joints carry local detail at ground level.
+     float nearField=(1.-smoothstep(29.,81.,camDist))*(1.-hill);
+     vec2 slabs=vWorldPos.xz*1.82;
+     vec2 seam=abs(fract(slabs-.5)-.5)/max(fwidth(slabs),vec2(.0001));
+     float joints=1.-min(1.,min(seam.x,seam.y));
+     col+=vec3(.014,.019,.027)*land*nearField*(.88-joints*.54);
+     float light=sunlight(vWorldPos);
+     float alley=smoothstep(.058,.18,lum)*(1.-road);
+     col*=mix(.15,1.,light);
+     col+=vec3(.016,.043,.071)*alley*(.25+.75*light);
+     col+=lines*(level*(.13+.24*light)+.016*warm)*(1.-.81*nearField);
+     col+=vec3(.017,.06,.085)*land*(1.-land);
+     {
+       // The block plan replaces the photographic underlay as the camera
+       // approaches street level. Keep the coast and water legible.
+       vec3 avg=textureLod(uMap,vUv,3.).rgb;
+       float wet=smoothstep(.002,.013,avg.b-avg.r)*(1.-smoothstep(.01,.027,avg.g));
+       float coast=smoothstep(.011,.026,lum);
+       vec3 paving=vec3(.023,.037,.058)*(.96-.32*joints);
+       paving*=.47+.53*light;
+       vec3 water=ink+vec3(.002,.017,.024)*grid;
+       vec3 closeUp=mix(paving,water,wet*(1.-coast));
+       col=mix(col,closeUp,nearField*.967);
+     }
+     if(uPresentation>1.5){
+        float margin=min(min(vUv.x,1.-vUv.x),min(vUv.y,1.-vUv.y));
+        col+=vec3(.019,.011,.053)*smoothstep(27.,124.,camDist)*smoothstep(.0,.27,margin);
+        edgeFade*=smoothstep(.0,.12,margin);
+     }
+     // Dust and dry washes away from the city edge.
+     if(uPresentation>1.5){
+        float oasis = (1.-smoothstep(50.,73.,vWorldPos.x))*(1.-smoothstep(13.,29.,abs(vWorldPos.z+28.)));
+        float detail=1.-smoothstep(40.,105.,camDist);
+        float key=max(0.,dot(N,normalize(vec3(-.57,.58,.69))));
+        float ridge=smoothstep(.04,4.2,vWorldPos.y);
+        float dry=clamp(.17+.62*key+.25*ridge,.0,1.);
+        vec3 earth=mix(vec3(.029,.012,.024),vec3(.165,.065,.028),dry);
+        earth=mix(earth,vec3(.016,.052,.045)*(.4+key),oasis);
+        float dust=textureLod(uMap,vUv,2.).g;
+        float strata=abs(fract(vWorldPos.y*1.18)-.5)/max(fwidth(vWorldPos.y*1.18),.004);
+        earth*=(.73+.27*smoothstep(.0,.07,dust))*(.86+.14*smoothstep(.02,1.2,strata));
+        col=mix(col,earth*(.63+.37*light),hill*(.41+.55*detail));
+     }
+     col=damp(vWorldPos,col,(uPresentation>1.5?.92:.36)*(1.-smoothstep(25.,103.,camDist))*(1.-hill*.72),0.);
+     col=mix(col,ink,1.-edgeFade);
+   }
 
     float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * camDist * camDist);
     col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
@@ -222,7 +285,7 @@ const DIORAMA_TERRAIN_FRAGMENT = /* glsl */ `
  * Build the CDPR Night City 3D Diorama ground + organically smoothed Badlands
  * rolling mountain terrain (zero straight cutoff walls, zero jagged road cuts).
  */
-export function buildNightCityTerrain(THREE, mapTexture, mapImage = null) {
+export function buildNightCityTerrain(THREE, mapTexture, mapImage = null, urbanMask = null) {
   const segX = 224;
   const segZ = 126;
   const cols = segX + 1;
@@ -235,7 +298,7 @@ export function buildNightCityTerrain(THREE, mapTexture, mapImage = null) {
   let imgData = null;
   const sampleW = 280;
   const sampleH = 158;
-  if (mapImage) {
+  if (mapImage && !urbanMask) {
     const canvas = document.createElement("canvas");
     canvas.width = sampleW;
     canvas.height = sampleH;
@@ -272,7 +335,10 @@ export function buildNightCityTerrain(THREE, mapTexture, mapImage = null) {
 
       // Skip bright dense urban blocks near the transition rim so city stays 100% flat
       let isUrbanRimBlock = false;
-      if (imgData && px < urbanRimX + 190) {
+      if (urbanMask && px < urbanRimX + 190) {
+        const bit = sy * sampleW + sx;
+        isUrbanRimBlock = !!(urbanMask.charCodeAt(bit >> 3) & (1 << (bit & 7)));
+      } else if (imgData && px < urbanRimX + 190) {
         const pIdx = (sy * sampleW + sx) * 4;
         const lum = (imgData[pIdx] + imgData[pIdx + 1] + imgData[pIdx + 2]) / 3;
         if (lum > 72) isUrbanRimBlock = true;
@@ -292,7 +358,8 @@ export function buildNightCityTerrain(THREE, mapTexture, mapImage = null) {
       const distSolar = Math.hypot(px - 2165, py - 1185);
       const solarFlat = Math.max(0, Math.min(1, (distSolar - 120) / 140));
       const ramp = Math.max(0, Math.min(1, (px - urbanRimX) / 220));
-      hillMask[idx] = ramp * solarFlat;
+      const oak = Math.exp(-(((px - 1865) / 108) ** 2 + ((py - 483) / 149) ** 2));
+      hillMask[idx] = Math.max(0.83 * oak, ramp * solarFlat);
     }
   }
 
@@ -314,12 +381,15 @@ export function buildNightCityTerrain(THREE, mapTexture, mapImage = null) {
         continue;
       }
       const world = pixelToWorld(px, py);
-      const borderFade =
-        Math.min(1, (1 - u) / 0.08) *
-        Math.min(1, Math.min(v, 1 - v) / 0.08);
+      const borderFade = Math.min(1, (1 - u) / 0.08) * Math.min(1, Math.min(v, 1 - v) / 0.08);
       const ridge = fbmMountain(world.x, world.z);
-      // Graceful rolling heights (0..5.4 units) — dramatic silhouettes without jagged walls!
-      heights[idx] = Math.pow(Math.max(0, ridge - 0.12), 1.35) * 6.8 * m * borderFade;
+      const northOak = Math.exp(-(((px - 1878) / 102) ** 2 + ((py - 471) / 135) ** 2));
+      const crest = 1 - Math.abs(2 * valueNoise2D(world.x * 0.079, world.z * 0.071) - 1);
+      const canyon = Math.min(1, Math.max(0, (px - 2010) / 220));
+      heights[idx] =
+        (Math.pow(Math.max(0, ridge - 0.12), 1.35) * 8.5 + northOak * 3.32 + crest * crest * canyon * 1.27) *
+        m *
+        borderFade;
     }
   }
 
@@ -335,8 +405,11 @@ export function buildNightCityTerrain(THREE, mapTexture, mapImage = null) {
   geom.computeVertexNormals();
 
   const uniforms = {
+    ...shadowUniforms(),
+    ...surfaceUniforms(),
     uMap: { value: mapTexture },
     uMode: { value: 0.0 },
+    uPresentation: { value: 0 },
     uFogColor: { value: new THREE.Color(OCEAN_VOID_HEX) },
     uFogDensity: { value: 0.0014 },
     uBadlandsColor: { value: new THREE.Color(0x335cc8) },
@@ -359,6 +432,19 @@ export function buildNightCityTerrain(THREE, mapTexture, mapImage = null) {
 
   return {
     group,
+    // Sample the same height field used by the rendered mountain mesh.
+    heightAt(x, z) {
+      const fx = THREE.MathUtils.clamp((x / WORLD_WIDTH + 0.5) * segX, 0, segX - 0.00001);
+      const fz = THREE.MathUtils.clamp((z / WORLD_HEIGHT + 0.5) * segZ, 0, segZ - 0.00001);
+      const ix = Math.floor(fx),
+        iz = Math.floor(fz),
+        i = iz * cols + ix;
+      return THREE.MathUtils.lerp(
+        THREE.MathUtils.lerp(heights[i], heights[i + 1], fx - ix),
+        THREE.MathUtils.lerp(heights[i + cols], heights[i + cols + 1], fx - ix),
+        fz - iz,
+      );
+    },
     setMapTexture(tex) {
       uniforms.uMap.value = tex;
     },

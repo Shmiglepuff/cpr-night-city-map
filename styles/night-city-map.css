@@ -29,9 +29,21 @@
   text-transform: uppercase;
   cursor: pointer;
   backdrop-filter: blur(8px);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px));
-  box-shadow: 0 6px 18px rgb(0 0 0 / 50%), 0 0 12px rgb(255 0 60 / 24%);
-  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 7px),
+    calc(100% - 7px) 100%,
+    7px 100%,
+    0 calc(100% - 7px)
+  );
+  box-shadow:
+    0 6px 18px rgb(0 0 0 / 50%),
+    0 0 12px rgb(255 0 60 / 24%);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    background 140ms ease;
 }
 
 .cpr-ncm-topbar-btn i {
@@ -40,7 +52,9 @@
 
 .cpr-ncm-topbar-btn.is-active {
   border-color: #00f0ff;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 55%), 0 0 16px rgb(0 240 255 / 35%);
+  box-shadow:
+    0 6px 20px rgb(0 0 0 / 55%),
+    0 0 16px rgb(0 240 255 / 35%);
 }
 
 /* Full-screen frameless 3D WebGL2 canvas overlay */
@@ -151,7 +165,10 @@
   text-transform: uppercase;
   cursor: pointer;
   clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
-  transition: border-color 130ms ease, background 130ms ease, box-shadow 130ms ease;
+  transition:
+    border-color 130ms ease,
+    background 130ms ease,
+    box-shadow 130ms ease;
 }
 
 .ncm3d-pill i {
@@ -295,7 +312,10 @@
   border: 1px solid rgb(255 255 255 / 6%);
   background: rgb(10 19 30 / 70%);
   opacity: 0.56;
-  transition: opacity 120ms ease, border-color 120ms ease, background 120ms ease;
+  transition:
+    opacity 120ms ease,
+    border-color 120ms ease,
+    background 120ms ease;
 }
 
 .ncm3d-filter-row.is-checked {
@@ -653,7 +673,9 @@
   background: rgb(7 12 22 / 90%);
   border: 1px solid var(--ncm-accent, #00f0ff);
   backdrop-filter: blur(12px);
-  box-shadow: 0 14px 36px rgb(0 0 0 / 72%), 0 0 22px color-mix(in srgb, var(--ncm-accent, #00f0ff) 25%, transparent);
+  box-shadow:
+    0 14px 36px rgb(0 0 0 / 72%),
+    0 0 22px color-mix(in srgb, var(--ncm-accent, #00f0ff) 25%, transparent);
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
   z-index: 6;
 }
@@ -819,5 +841,824 @@
 
   .ncm3d-checkbox::before {
     background-color: CanvasText;
+  }
+}
+
+@font-face {
+  font-family: NCMDisplay;
+  src: url("../assets/Tektur-Regular.woff2") format("woff2");
+  font-display: swap;
+}
+.ncm3d-overlay {
+  --nc-hot: #f8ec45;
+  --nc-sky: #78e1ed;
+  --nc-bg: #07101bee;
+  --nc-edge: #83d8ed4a;
+  --nc-type: NCMDisplay, "Segoe UI", sans-serif;
+  --nc-cut: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+}
+.ncm3d-overlay[data-mode="night"] {
+  --nc-hot: #ffb577;
+  --nc-sky: #ff91be;
+  --nc-edge: #de8cab52;
+}
+.ncm3d-overlay [hidden] {
+  display: none !important;
+}
+.ncm3d-overlay * {
+  box-sizing: border-box;
+}
+.ncm3d-overlay button {
+  width: auto;
+  height: auto;
+  flex: none;
+  min-width: 0;
+  border-radius: 0;
+  cursor: pointer;
+  line-height: 1.28;
+  margin: 0;
+}
+.ncm3d-overlay button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.ncm3d-overlay button i {
+  margin: 0;
+}
+.ncm3d-overlay .ncm3d-viewport:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #030a13b8, transparent 28%, transparent 86%, #0207154a),
+    linear-gradient(#050c18aa 0%, transparent 20%, transparent 74%, #050c18df 100%);
+}
+.ncm3d-overlay .ncm-ink {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+.ncm-brand {
+  font: 20px/1.1 var(--nc-type);
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+  margin-right: 8px;
+  color: #e3f7ff;
+}
+.ncm-brand svg {
+  width: 50px;
+  height: 40px;
+  color: var(--nc-hot);
+}
+.ncm-brand small {
+  color: var(--nc-hot);
+  font: 13px var(--nc-type);
+  letter-spacing: 3px;
+  display: block;
+}
+.ncm-modes,
+.ncm-quick,
+.ncm-tools,
+.ncm3d-overlay [data-operation] {
+  position: absolute;
+  display: flex;
+  background: var(--nc-bg);
+  border: 1px solid var(--nc-edge);
+  clip-path: var(--nc-cut);
+  z-index: 5;
+  align-items: center;
+}
+.ncm-modes {
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.ncm-quick {
+  bottom: 19px;
+  left: 20px;
+  max-width: 51vw;
+  overflow: auto;
+}
+.ncm-tools {
+  top: 50%;
+  right: 18px;
+  transform: translateY(-50%);
+  flex-direction: column;
+  max-height: calc(100% - 150px);
+  overflow: auto;
+}
+.ncm3d-overlay :is(.ncm-modes, .ncm-quick) button,
+.ncm3d-overlay .ncm3d-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 43px;
+  white-space: nowrap;
+  padding: 0 clamp(10px, 1.3vw, 23px);
+  color: #e3f7ff;
+  font: 15px var(--nc-type);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.ncm3d-overlay .ncm-quick button {
+  font:
+    600 14px "Segoe UI",
+    sans-serif;
+  min-height: 38px;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ncm3d-overlay .ncm3d-pill {
+  clip-path: var(--nc-cut);
+  background: var(--nc-bg);
+  border: 1px solid var(--nc-edge);
+  min-height: 39px;
+  font-size: 13px;
+  padding: 0 12px;
+}
+.ncm3d-overlay .ncm3d-pill i {
+  color: var(--nc-sky);
+}
+.ncm3d-overlay .ncm3d-pill-close i {
+  color: #ff6477;
+}
+.ncm3d-overlay .ncm-tools .ncm3d-pill {
+  width: 46px;
+  clip-path: none;
+  min-height: 42px;
+  border: 0;
+  border-bottom: 1px solid var(--nc-edge);
+  color: var(--nc-sky);
+  backdrop-filter: none;
+  padding: 0;
+  gap: 2px;
+}
+.ncm3d-overlay [data-ncm-act="toggleAngle"] i {
+  display: none;
+}
+.ncm3d-overlay button[aria-pressed="true"],
+.ncm3d-overlay .ncm3d-pill.is-active {
+  color: var(--nc-hot);
+  background: #90dafe14;
+  box-shadow: inset 0 -2px var(--nc-hot);
+}
+.ncm3d-overlay button[aria-pressed="true"] i {
+  color: var(--nc-hot);
+}
+.ncm3d-overlay button:hover:not(:disabled) {
+  background: #204053;
+  color: white;
+  border-color: var(--nc-sky);
+}
+.ncm3d-overlay .ncm3d-hud-hint {
+  max-width: 45vw;
+  bottom: 22px;
+  font:
+    13px "Segoe UI",
+    sans-serif;
+  color: #c1d9e3;
+  border: none;
+  background: #07101b92;
+}
+.ncm3d-overlay .ncm3d-pin-card {
+  inset: auto auto 88px 20px;
+  max-height: calc(100vh - 185px);
+  width: min(360px, 34vw);
+  overflow: auto;
+  background: linear-gradient(100deg, #040c17ef, #071321cc);
+  padding: 18px;
+  box-shadow: none;
+  clip-path: var(--nc-cut);
+  border: none;
+  border-top: 2px solid var(--nc-sky);
+  overflow-wrap: anywhere;
+}
+.ncm3d-overlay .ncm3d-card-title {
+  font: clamp(21px, 2vw, 32px)/1.14 var(--nc-type);
+}
+.ncm3d-overlay .ncm3d-card-meta {
+  font: 13px var(--nc-type);
+  color: var(--nc-sky);
+  margin-top: 7px;
+}
+.ncm3d-overlay .ncm3d-card-notes {
+  font:
+    15px/1.48 "Segoe UI",
+    sans-serif;
+  margin: 12px 0 16px;
+}
+.ncm3d-overlay .ncm3d-card-actions {
+  margin-top: 12px;
+}
+.ncm3d-overlay .ncm3d-card-x {
+  min-width: 28px;
+}
+.ncm3d-overlay .ncm3d-mini {
+  min-height: 31px;
+  max-width: 100%;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.ncm3d-overlay .ncm-focus {
+  font: 14px var(--nc-type);
+  background: var(--nc-hot);
+  color: #07121b;
+  border: none;
+}
+.ncm3d-overlay .ncm3d-left-sidebar {
+  top: 68px;
+  width: min(342px, 90vw);
+  height: calc(100vh - 145px);
+  background: #07101bf7;
+  border-top-color: var(--nc-sky);
+}
+.ncm3d-overlay .ncm3d-sidebar-body {
+  overflow: auto;
+}
+.ncm3d-overlay .ncm3d-sidebar-body > * {
+  flex-shrink: 0;
+}
+.ncm3d-overlay .ncm3d-search-list {
+  min-height: 125px;
+  max-height: none;
+  flex: 1 0 125px;
+}
+.ncm3d-overlay .ncm3d-search-row {
+  width: 100%;
+  min-height: 44px;
+}
+.ncm3d-overlay .ncm3d-row-text strong {
+  font-size: 14px;
+}
+.ncm3d-overlay .ncm3d-row-text small {
+  font-size: 12px;
+}
+.ncm3d-overlay summary {
+  cursor: pointer;
+  color: var(--nc-sky);
+  font: 14px var(--nc-type);
+  padding: 4px 2px;
+}
+.ncm3d-overlay .ncm3d-palette-popover {
+  right: 75px;
+  top: 69px;
+  max-height: calc(100vh - 145px);
+  overflow: auto;
+  z-index: 12;
+}
+.ncm3d-overlay .ncm-public,
+.ncm-plan-list,
+.ncm-plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.ncm-public small {
+  display: block;
+  width: 100%;
+  color: var(--nc-sky);
+}
+.ncm3d-overlay [data-operation] {
+  top: 77px;
+  right: 80px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  max-width: min(316px, 80vw);
+  padding: 12px;
+  max-height: calc(100% - 152px);
+  overflow: auto;
+  z-index: 4;
+  font:
+    14px "Segoe UI",
+    sans-serif;
+}
+.ncm3d-overlay [data-operation] input {
+  background: #010a13;
+  color: white;
+  border: 1px solid var(--nc-edge);
+  padding: 5px;
+}
+.ncm3d-overlay [data-operation] small {
+  font:
+    13px/1.3 "Segoe UI",
+    sans-serif;
+  color: var(--nc-sky);
+}
+.ncm-plan-head {
+  justify-content: space-between;
+}
+.ncm3d-overlay .ncm-near {
+  pointer-events: auto;
+  background: #06151aee;
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--nc-sky);
+  font: 13px var(--nc-type);
+  padding: 4px 9px;
+  min-height: 30px;
+  border: 1px solid #618882;
+  max-width: 230px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 3;
+}
+.ncm3d-overlay .ncm-near:before {
+  content: "";
+  display: inline-block;
+  margin-right: 7px;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--nc-sky);
+}
+@media (max-width: 1210px) {
+  .ncm3d-overlay .ncm-modes button {
+    padding: 0 10px;
+    font-size: 14px;
+  }
+  .ncm3d-overlay .ncm3d-pill-close span {
+    display: none;
+  }
+  .ncm3d-overlay .ncm-quick button {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 1060px) {
+  .ncm-modes {
+    top: 61px;
+  }
+  .ncm3d-overlay .ncm3d-left-sidebar,
+  .ncm3d-overlay .ncm3d-palette-popover,
+  .ncm3d-overlay [data-operation] {
+    top: 113px;
+    max-height: calc(100vh - 188px);
+  }
+  .ncm3d-overlay .ncm3d-hud-hint {
+    display: none;
+  }
+  .ncm-quick {
+    max-width: 95vw;
+  }
+  .ncm3d-overlay .ncm3d-pin-card {
+    width: min(340px, 50vw);
+    max-height: calc(100vh - 212px);
+  }
+  .ncm-tools {
+    top: 53%;
+    max-height: calc(100% - 186px);
+  }
+}
+@media (max-width: 700px) {
+  .ncm-brand span,
+  .ncm3d-hud-top-right [data-ncm-act="place"] span {
+    display: none;
+  }
+  .ncm3d-overlay .ncm-modes button,
+  .ncm3d-overlay .ncm-quick button {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+  .ncm3d-overlay .ncm3d-pin-card {
+    width: calc(100% - 90px);
+    left: 9px;
+    bottom: 66px;
+    max-height: 33vh;
+  }
+  .ncm3d-overlay [data-operation] {
+    max-height: 29vh;
+    right: 65px;
+  }
+  .ncm-tools {
+    right: 7px;
+  }
+  .ncm-quick {
+    left: 8px;
+  }
+  .ncm3d-overlay .ncm3d-palette-popover {
+    right: 9px;
+  }
+  .ncm3d-overlay .ncm3d-mode-banner {
+    top: 114px;
+  }
+}
+
+.ncm3d-overlay
+  :is(
+    .ncm3d-search-row,
+    .ncm3d-mini,
+    .ncm3d-cat-pill,
+    .ncm3d-card-x,
+    .ncm3d-search-input,
+    .ncm3d-filter-label
+  ) {
+  font-family: "Segoe UI", sans-serif;
+}
+.ncm3d-overlay .ncm3d-search-row {
+  justify-content: flex-start;
+  text-align: left;
+}
+.ncm3d-overlay .ncm3d-search-row .ncm3d-row-text {
+  flex: 1;
+}
+.ncm3d-overlay .ncm3d-card-head > div {
+  min-width: 0;
+}
+.ncm3d-overlay .ncm3d-mini span {
+  min-width: 0;
+  white-space: normal;
+}
+.ncm3d-overlay .ncm3d-cat-count {
+  min-width: 30px;
+}
+.ncm3d-overlay .ncm3d-mini.ncm-focus {
+  font-family: var(--nc-type);
+}
+.ncm3d-overlay .ncm3d-left-sidebar:not([hidden]) ~ .ncm3d-pin-card {
+  display: none;
+}
+.ncm3d-overlay .ncm-filter-links {
+  display: flex;
+}
+.ncm3d-overlay .ncm-quick button {
+  display: block;
+}
+.ncm3d-overlay .ncm-quick {
+  scrollbar-width: thin;
+}
+.ncm3d-overlay .ncm-quick select[data-ncm-tours] {
+  flex: 0 0 150px;
+  min-width: 0;
+  width: 150px;
+  height: 38px;
+  appearance: auto;
+  color-scheme: dark;
+  color: var(--nc-hot);
+  background: #0a1522;
+  padding: 0 8px;
+  border: 0;
+  border-right: 1px solid var(--nc-edge);
+  border-radius: 0;
+  font: 600 14px "Segoe UI", sans-serif;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.ncm3d-overlay .ncm-quick select[data-ncm-tours]:focus-visible {
+  outline: 1px solid var(--nc-hot);
+  outline-offset: -2px;
+}
+.ncm3d-overlay [data-ncm-tours] option {
+  background: #0a1522;
+  color: #e3f7ff;
+}
+.ncm3d-overlay .ncm-quick button {
+  flex-shrink: 0;
+}
+@media (max-width: 700px) {
+  .ncm3d-overlay .ncm-quick select[data-ncm-tours] {
+    flex-basis: 130px;
+    font-size: 13px;
+  }
+}
+.ncm3d-overlay .ncm-quick select[data-mood] {
+  flex:0 0 142px; width:142px; height:38px; padding:0 8px; appearance:auto; color-scheme:dark;
+  background:#101d2d; font:600 14px "Segoe UI",sans-serif; border:0; border-inline:1px solid var(--nc-edge);
+  color:var(--nc-hot); border-radius:0; cursor:pointer;
+}
+.ncm3d-overlay:not([data-mode="night"]) [data-mood]{display:none}
+.ncm3d-overlay .ncm-quick button[aria-pressed=true]{color:var(--nc-hot);box-shadow:inset 0 -2px var(--nc-hot)}
+.ncm3d-overlay .ncm-quick{align-items:center}
+.ncm3d-overlay .ncm-quick select[data-ncm-tours]{flex-basis:180px}
+@media (min-width:1061px) and (max-width:1760px){
+ .ncm3d-overlay .ncm-quick {max-width:calc(100vw - 42px)}
+ .ncm3d-overlay .ncm3d-hud-hint{display:none}
+}
+@media(max-width:700px){
+ .ncm3d-overlay .ncm-quick select[data-ncm-tours]{flex-basis:139px}
+ .ncm3d-overlay .ncm-quick select[data-mood]{flex-basis:116px;font-size:12px}
+}
+button.ncm-map-loading {
+  pointer-events: auto;
+  position: fixed;
+  inset: auto auto 7vh 50%;
+  transform: translateX(-50%);
+  z-index: 2147483600;
+  width: max-content;
+  max-width: 90vw;
+  height: auto;
+  padding: .8rem 1.2rem;
+  background: #071422;
+  border: 1px solid #1c8998;
+  border-inline-start: .25rem solid #66efff;
+  border-radius: 0;
+  color: #b7faff;
+  font: 600 .85rem "Segoe UI",sans-serif;
+  letter-spacing: .06em;
+  box-shadow: 0 .4rem 1.4rem #0008;
+  cursor: pointer;
+}
+
+.ncm3d-viewport[data-loading]::after {
+  content: attr(data-loading);
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  color: #b7faff;
+  font: 500 1rem "Tektur", sans-serif;
+  letter-spacing: .06em;
+  pointer-events: none;
+}
+
+.ncm3d-viewport[data-street-load]::after {
+  content: attr(data-street-load);
+  position: absolute;
+  inset: auto auto max(11vh, 85px) 50%;
+  transform: translateX(-50%);
+  padding: .45rem .75rem;
+  color: #b7faff;
+  background: #071422e6;
+  border-inline-start: .2rem solid #66efff;
+  font: 500 .85rem "NCMDisplay", sans-serif;
+  pointer-events: none;
+}
+
+.ncm3d-overlay:has([data-operation]:not([hidden]), [data-ncm-palette-pop]:not([hidden])) .nca {
+  display: none;
+}
+.ncm3d-overlay .nca {
+  --signal: #66ebd7;
+  position: absolute;
+  z-index: 18;
+  top: 78px;
+  right: 78px;
+  width: min(340px, calc(100% - 88px));
+  pointer-events: auto;
+  font:
+    13px NCMDisplay,
+    "Segoe UI",
+    sans-serif;
+  color: #dfecff;
+  letter-spacing: 0.01em;
+  text-shadow: none;
+  color-scheme: dark;
+}
+.ncm3d-overlay .nca :is(nav, article) {
+  background: #06141ff5;
+  border: 1px solid #285063;
+  box-shadow: 0 6px 26px #0006;
+  backdrop-filter: blur(8px);
+}
+.ncm3d-overlay .nca :is(nav, header, .nca-row, .nca-opts, label) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+.ncm3d-overlay .nca nav {
+  padding: 4px;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+.ncm3d-overlay .nca article {
+  margin-top: 5px;
+  max-height: calc(100vh - 211px);
+  padding: 0 13px 15px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #347277 #071522;
+  overscroll-behavior: contain;
+}
+.ncm3d-overlay .nca header {
+  position: sticky;
+  top: 0;
+  background: #081822;
+  z-index: 2;
+  justify-content: space-between;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--signal);
+  border-bottom: 1px solid #335364;
+  padding: 8px 0;
+  margin-bottom: 10px;
+}
+.ncm3d-overlay .nca :is(button, input, select) {
+  flex: 1;
+  cursor: pointer;
+  background: #102633;
+  border: 1px solid transparent;
+  color: #dfecff;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  outline: 0;
+  box-shadow: none;
+  padding: 6px;
+  border-radius: 2px;
+  height: 32px;
+  text-transform: none;
+  text-shadow: none;
+  line-height: 1.15;
+  font: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ncm3d-overlay .nca button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.ncm3d-overlay .nca button[title]:not(nav button) {
+  flex: 0 0 29px;
+  font-size: 16px;
+}
+.ncm3d-overlay .nca nav button {
+  flex: auto;
+  width: auto;
+  font-size: 13px;
+  background: transparent;
+  height: 30px;
+}
+.ncm3d-overlay .nca button:hover,
+.ncm3d-overlay .nca :is(button, input, select):focus-visible {
+  color: #fff;
+  border-color: var(--signal);
+  background: #143948;
+}
+.ncm3d-overlay .nca button.chosen {
+  color: #8cfff3;
+  background: #105148;
+  border-color: #1a8375;
+}
+.ncm3d-overlay .nca [data-now] {
+  color: #ffdc76;
+  font-variant-numeric: tabular-nums;
+}
+.ncm3d-overlay .nca :is(input, select) {
+  border-color: #315463;
+  background: #071320;
+  cursor: auto;
+}
+.ncm3d-overlay .nca select {
+  flex: 0 1 61%;
+  appearance: auto;
+  cursor: pointer;
+}
+.ncm3d-overlay .nca input[type="color"] {
+  width: 26px;
+  flex: 0 0 26px;
+  height: 26px;
+  border: 0;
+  padding: 1px;
+  cursor: pointer;
+}
+.ncm3d-overlay .nca input[type="number"] {
+  flex: 0 0 96px;
+  text-align: right;
+}
+.ncm3d-overlay .nca .nca-row,
+.ncm3d-overlay .nca label {
+  justify-content: space-between;
+  margin: 6px 0;
+}
+.ncm3d-overlay .nca h4 {
+  font: inherit;
+  color: var(--signal);
+  margin: 14px 0 4px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ncm3d-overlay .nca p {
+  font:
+    12px/1.5 "Segoe UI",
+    sans-serif;
+  color: #aec4d1;
+  margin: 10px 0;
+}
+.ncm3d-overlay .nca .nca-list {
+  margin-top: 13px;
+}
+.ncm3d-overlay .nca .nca-list .nca-row {
+  border-bottom: 1px solid #18313d;
+  margin: 0;
+  padding: 2px 0;
+}
+.ncm3d-overlay .nca .nca-list button {
+  justify-content: start;
+  background: transparent;
+}
+.ncm3d-overlay .nca .nca-list button svg {
+  color: var(--area);
+  width: 18px;
+  height: 18px;
+  margin-right: 5px;
+  flex: none;
+}
+.ncm3d-overlay .nca .nca-list .nca-row.nca-focus {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--area) 22%, transparent), transparent);
+  box-shadow: inset 2px 0 var(--area);
+}
+.ncm3d-overlay .nca .nca-list .nca-focus button {
+  color: var(--area);
+  border-color: transparent;
+}
+.ncm3d-overlay .nca small {
+  font-size: 12px;
+  color: #99b6c5;
+}
+.ncm3d-overlay .nca .nca-row i {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  transform: rotate(45deg);
+  margin-right: 5px;
+}
+.ncm3d-overlay .nca .nca-row span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.ncm3d-overlay .nca .nca-stops div {
+  margin: 5px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ncm3d-overlay .nca .nca-stops b {
+  display: inline-block;
+  width: 21px;
+  color: var(--signal);
+}
+.ncm3d-overlay .nca .nca-ways {
+  margin: 12px 0;
+  display: grid;
+  grid-template-columns: 100%;
+  gap: 3px;
+}
+.ncm3d-overlay .nca .nca-ways button {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 0.85fr;
+  justify-items: end;
+  height: auto;
+  min-height: 37px;
+  white-space: normal;
+  font-size: 12px;
+}
+.ncm3d-overlay .nca .nca-ways span {
+  justify-self: start;
+  text-align: left;
+}
+.ncm3d-overlay .nca .nca-ways small {
+  color: #ffdd7d;
+}
+.ncm3d-overlay .nca .nca-distance,
+.ncm3d-overlay .nca strong {
+  color: var(--signal);
+}
+.ncm3d-overlay .nca .nca-month {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  gap: 3px;
+  margin: 12px 0;
+}
+.ncm3d-overlay .nca .nca-month > * {
+  padding: 6px 0;
+}
+.ncm3d-overlay .nca .nca-today {
+  background: var(--signal);
+  color: #08151d;
+}
+@media (max-width: 1060px) {
+  .ncm3d-overlay .nca {
+    top: 111px;
+    right: 65px;
+  }
+  .ncm3d-overlay .nca article {
+    max-height: calc(100vh - 230px);
+  }
+}
+@media (max-width: 540px) {
+  .ncm3d-overlay .nca {
+    right: 52px;
+    width: calc(100vw - 60px);
+  }
+  .ncm3d-overlay .nca nav button {
+    font-size: 11px;
+    padding: 2px;
   }
 }

@@ -23,8 +23,8 @@ export function onMapPing(handler) {
 export function broadcastPing({ x, y, label = "", color = "#00f0ff", focus = false }) {
   const msg = {
     type: "ping",
-    x: Number(x) || 1344,
-    y: Number(y) || 756,
+    x: Number.isFinite(Number(x)) ? Number(x) : 1344,
+    y: Number.isFinite(Number(y)) ? Number(y) : 756,
     label: String(label).slice(0, 120),
     color,
     focus: Boolean(focus),
@@ -37,9 +37,7 @@ export function broadcastPing({ x, y, label = "", color = "#00f0ff", focus = fal
 
 export async function savePin(rawPin) {
   const user = game.user;
-  const allowPlayers = Boolean(
-    game.settings.get(MODULE_ID, SETTINGS_KEYS.ALLOW_PLAYER_PINS),
-  );
+  const allowPlayers = Boolean(game.settings.get(MODULE_ID, SETTINGS_KEYS.ALLOW_PLAYER_PINS));
   const pins = getStoredPins();
   const existing = rawPin?.id ? pins.find((p) => p.id === rawPin.id) : null;
 
@@ -77,9 +75,7 @@ export async function savePin(rawPin) {
 
 export async function deletePin(pinId) {
   const user = game.user;
-  const allowPlayers = Boolean(
-    game.settings.get(MODULE_ID, SETTINGS_KEYS.ALLOW_PLAYER_PINS),
-  );
+  const allowPlayers = Boolean(game.settings.get(MODULE_ID, SETTINGS_KEYS.ALLOW_PLAYER_PINS));
   const pins = getStoredPins();
   const existing = pins.find((p) => p.id === pinId);
   if (!existing) return { ok: false, reason: "not-found" };
@@ -108,9 +104,7 @@ export async function deletePin(pinId) {
 
 async function handleRelayedMutation(data) {
   if (game.users.activeGM !== game.user) return;
-  const allowPlayers = Boolean(
-    game.settings.get(MODULE_ID, SETTINGS_KEYS.ALLOW_PLAYER_PINS),
-  );
+  const allowPlayers = Boolean(game.settings.get(MODULE_ID, SETTINGS_KEYS.ALLOW_PLAYER_PINS));
   const sender = game.users.get(data.senderId);
   if (!sender) return;
 

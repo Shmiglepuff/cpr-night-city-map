@@ -1,5 +1,6 @@
+import { ANCHORS } from "./anchors.js";
 /**
- * 101 canonical Night City locations (Cyberpunk 2077, Phantom Liberty & Cyberpunk RED)
+ * 101 starter Night City locations (Cyberpunk 2077, Phantom Liberty & Cyberpunk RED)
  * and 9 district titles calibrated to `assets/night-city-map.jpg` (2688x1512).
  */
 
@@ -17,7 +18,7 @@ export const DISTRICT_LABELS = Object.freeze([
   { id: "badlands", x: 2140, y: 345, width: 380, fontSize: 36, color: "#f59e0b", en: "BADLANDS", ru: "ПУСТОШИ" },
 ]);
 
-export const NIGHT_CITY_LOCATIONS = Object.freeze([
+const original = [
   // ==================== WATSON (14) ====================
   {
     id: "nc-afterlife",
@@ -1257,4 +1258,19 @@ export const NIGHT_CITY_LOCATIONS = Object.freeze([
       ru: "Гигантская мегабашня под контролем «Тигриных когтей», внутри которой находятся «Облака» и подпольные рынки.",
     },
   },
-]);
+];
+
+// Keep the 4.2.2 defaults for field-by-field comparison in existing worlds.
+export const ORIGINAL_LOCATIONS = new Map(original.map(p=>[p.id,p]));
+export const NIGHT_CITY_LOCATIONS=Object.freeze(original.map(p=>{
+ const anchor=ANCHORS[p.id];
+ if(!anchor)return p;
+ const [x,y]=anchor;
+ const next={...p,x,y};
+ if(p.id==="nc-riot-club")next.district={en:"Watson — Little China",ru:"Уотсон — Маленький Китай"};
+ if(p.id==="nc-capitan-caliente"){
+   next.district={en:"Dogtown Combat Zone",ru:"Дог-Таун — Боевая зона"};
+   next.notes={en:"Abandoned restaurant in Dogtown. Look for an old landline inside.",ru:"Заброшенный ресторан в Дог-Тауне. Внутри сохранился старый проводной телефон."};
+ }
+ return next;
+}));

@@ -10,10 +10,10 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from "./coords.js";
 
 export const CAMERA_LIMITS = Object.freeze({
-  minDistance: 14,
+  minDistance: 0.53,
   maxDistance: 215,
   minPolar: 0.18, // ~10 deg from vertical (nearly top-down)
-  maxPolar: 1.24, // ~71 deg from vertical (low dramatic 3D skyline view!)
+  maxPolar: 1.71, // Let the street camera look up from the sidewalk.
   defaultDistance: 155,
   defaultAzimuth: -0.18,
   defaultPolar: 0.54,
@@ -26,6 +26,15 @@ function clamp(v, min, max) {
   return Math.min(max, Math.max(min, v));
 }
 
+// A street-sized near plane at city altitude quantizes the ground, asphalt
+// and soffit to the same depth. Precision loss grows quadratically with
+// distance. Use actual eye height so a low manual orbit still sees façades.
+export const STREET_NEAR = 0.037;
+export function nearForAltitude(height) {
+  const clearance = Math.max(0, height - 18);
+  return STREET_NEAR + Math.min(32, clearance * clearance * 0.00125);
+}
+
 /**
  * Compute Cyberpunk-style automatic pitch angle from zoom distance:
  * far overview -> high tactical view; close zoom -> dramatic low 3D street angle.
@@ -35,14 +44,13 @@ function clamp(v, min, max) {
  */
 export function computeAutoPolarForDistance(distance) {
   const t = clamp(
-    (distance - CAMERA_LIMITS.minDistance) /
-      (CAMERA_LIMITS.maxDistance - CAMERA_LIMITS.minDistance),
+    (distance - CAMERA_LIMITS.minDistance) / (CAMERA_LIMITS.maxDistance - CAMERA_LIMITS.minDistance),
     0,
     1,
   );
   // Smooth ease-out curve so tilting becomes dramatic once you zoom into districts
   const eased = Math.pow(t, 0.68);
-  return 1.12 * (1 - eased) + 0.36 * eased;
+  return 1.12 * (1 - eased) + 0.36 * eased + 0.25 * Math.max(0, 1 - t * 15);
 }
 
 /**
@@ -65,6 +73,7 @@ export class NightCityCameraRig {
     this.onCanvasClick = options.onCanvasClick ?? (() => {});
     this.onPointerMove = options.onPointerMove ?? (() => {});
 
+    this.onReset = options.onReset;
     this.autoTilt = true;
 
     // Target (desired) camera state
@@ -110,6 +119,7 @@ export class NightCityCameraRig {
    * Reset camera to sweeping Night City 3D hero overview.
    */
   reset() {
+    this._returnView = null;
     this.autoTilt = true;
     this.target.set(4, 0, 2);
     this.distance = CAMERA_LIMITS.defaultDistance;
@@ -124,15 +134,18 @@ export class NightCityCameraRig {
    */
   setViewPreset(preset) {
     if (preset === "top") {
+      // Preserve the actual street bearing and focus height. The generic
+      // overview angle can place the returning camera behind a shop wall.
+      this._returnView = { polar: this.polar, azimuth: this.azimuth, autoTilt: this.autoTilt };
       this.autoTilt = false;
-      this.polar = 0.2;
+      this.polar = 0.025;
       this.azimuth = 0;
-      this.distance = clamp(this.distance, 60, 195);
     } else {
-      this.autoTilt = true;
-      this.distance = Math.min(this.distance, 72);
-      this.polar = computeAutoPolarForDistance(this.distance);
-      this.azimuth = -0.32;
+      const previous = this._returnView;
+      this._returnView = null;
+      this.autoTilt = previous?.autoTilt ?? true;
+      this.polar = previous?.polar ?? computeAutoPolarForDistance(this.distance);
+      this.azimuth = previous?.azimuth ?? -0.32;
     }
   }
 
@@ -149,11 +162,7 @@ export class NightCityCameraRig {
       0,
       clamp(wz, -WORLD_HEIGHT * 0.48, WORLD_HEIGHT * 0.48),
     );
-    this.distance = clamp(
-      targetDistance,
-      CAMERA_LIMITS.minDistance,
-      CAMERA_LIMITS.maxDistance,
-    );
+    this.distance = clamp(targetDistance, CAMERA_LIMITS.minDistance, CAMERA_LIMITS.maxDistance);
     if (this.autoTilt) {
       this.polar = computeAutoPolarForDistance(this.distance);
     }
@@ -165,11 +174,7 @@ export class NightCityCameraRig {
    * @param {number} factor
    */
   zoomBy(factor) {
-    this.distance = clamp(
-      this.distance * factor,
-      CAMERA_LIMITS.minDistance,
-      CAMERA_LIMITS.maxDistance,
-    );
+    this.distance = clamp(this.distance * factor, CAMERA_LIMITS.minDistance, CAMERA_LIMITS.maxDistance);
     if (this.autoTilt) {
       this.polar = computeAutoPolarForDistance(this.distance);
     }
@@ -185,8 +190,7 @@ export class NightCityCameraRig {
     this.#applyKeyboard(clampedDt);
 
     const reduceMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+      typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     const damp = reduceMotion ? 1 : 1 - Math.exp(-10.5 * clampedDt);
 
     this.currentTarget.lerp(this.target, damp);
@@ -213,13 +217,28 @@ export class NightCityCameraRig {
     );
     this._raycaster.setFromCamera(ndc, this.camera);
     const hit = new this.THREE.Vector3();
-    return this._raycaster.ray.intersectPlane(this._groundPlane, hit)
-      ? hit
-      : null;
+    return this._raycaster.ray.intersectPlane(this._groundPlane, hit) ? hit : null;
   }
 
+  get moving() {
+    return (
+      this._keys.size > 0 ||
+      this.currentTarget.distanceToSquared(this.target) > 0.000001 ||
+      Math.abs(this.distance - this.currentDistance) > 0.001 ||
+      Math.abs(this.azimuth - this.currentAzimuth) > 0.00005 ||
+      Math.abs(this.polar - this.currentPolar) > 0.00005
+    );
+  }
   destroy() {
     this._abort.abort();
+    this._mode = this._pointerId = null;
+    this._keys.clear();
+  }
+
+  resume() {
+    if (!this._abort.signal.aborted) return;
+    this._abort = new AbortController();
+    this.#bindEvents();
   }
 
   #applyCameraTransform() {
@@ -231,9 +250,17 @@ export class NightCityCameraRig {
 
     this.camera.position.set(
       this.currentTarget.x + offsetX,
-      Math.max(3, this.currentTarget.y + offsetY),
+      Math.max(
+        0.165 + 2.835 * clamp((this.currentDistance - 2.85) / 1.65, 0, 1),
+        this.currentTarget.y + offsetY,
+      ),
       this.currentTarget.z + offsetZ,
     );
+    const near = nearForAltitude(this.camera.position.y);
+    if (this.camera.near !== near) {
+      this.camera.near = near;
+      this.camera.updateProjectionMatrix();
+    }
     this.camera.lookAt(this.currentTarget);
   }
 
@@ -294,11 +321,8 @@ export class NightCityCameraRig {
     const { signal } = this._abort;
     const el = this.domElement;
 
-    el.addEventListener(
-      "contextmenu",
-      (e) => e.preventDefault(),
-      { signal },
-    );
+    window.addEventListener("blur", () => this._keys.clear(), { signal });
+    el.addEventListener("contextmenu", (e) => e.preventDefault(), { signal });
 
     el.addEventListener(
       "wheel",
@@ -307,11 +331,7 @@ export class NightCityCameraRig {
         const before = this.raycastGround(event.clientX, event.clientY);
         const factor = event.deltaY > 0 ? 1.15 : 1 / 1.15;
         const prevDist = this.distance;
-        this.distance = clamp(
-          this.distance * factor,
-          CAMERA_LIMITS.minDistance,
-          CAMERA_LIMITS.maxDistance,
-        );
+        this.distance = clamp(this.distance * factor, CAMERA_LIMITS.minDistance, CAMERA_LIMITS.maxDistance);
         if (this.autoTilt) {
           this.polar = computeAutoPolarForDistance(this.distance);
         }
@@ -338,10 +358,7 @@ export class NightCityCameraRig {
         this._lastX = event.clientX;
         this._lastY = event.clientY;
         this._moved = false;
-        this._mode =
-          event.button === 2 || event.button === 1 || event.ctrlKey
-            ? "orbit"
-            : "pan";
+        this._mode = event.button === 2 || event.button === 1 || event.ctrlKey ? "orbit" : "pan";
         el.setPointerCapture?.(event.pointerId);
       },
       { signal },
@@ -367,11 +384,7 @@ export class NightCityCameraRig {
         if (this._mode === "orbit") {
           this.autoTilt = false;
           this.azimuth -= dx * 0.0055;
-          this.polar = clamp(
-            this.polar - dy * 0.005,
-            CAMERA_LIMITS.minPolar,
-            CAMERA_LIMITS.maxPolar,
-          );
+          this.polar = clamp(this.polar - dy * 0.005, CAMERA_LIMITS.minPolar, CAMERA_LIMITS.maxPolar);
         } else if (this._mode === "pan") {
           this.#panByPixels(dx, dy);
         }
@@ -400,11 +413,31 @@ export class NightCityCameraRig {
     window.addEventListener(
       "keydown",
       (event) => {
-        if (event.target?.closest?.("input, textarea, select")) return;
-        if (["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) {
+        if (
+          event.ctrlKey ||
+          event.metaKey ||
+          event.altKey ||
+          event.target?.closest?.("input, textarea, select, dialog, [contenteditable=true]")
+        )
+          return;
+        if (
+          [
+            "KeyW",
+            "KeyA",
+            "KeyS",
+            "KeyD",
+            "KeyQ",
+            "KeyE",
+            "ArrowUp",
+            "ArrowDown",
+            "ArrowLeft",
+            "ArrowRight",
+          ].includes(event.code)
+        ) {
           this._keys.add(event.code);
         } else if (event.code === "KeyR") {
-          this.reset();
+          if (this.onReset) this.onReset();
+          else this.reset();
         }
       },
       { signal },

@@ -1,3 +1,4 @@
+import { heightFor } from "../data/anchors.js";
 /**
  * Ultra-minimalist flat Cyberpunk 2077-style 3D Map Icons with Zoom-Based LOD:
  * - ZERO hexagons, ZERO vertical poles/sticks, ZERO visual clutter.
@@ -164,9 +165,7 @@ export function resolveCp2077IconColor(categoryId, isGmOnly = false) {
 export function getPinLodTier(pin) {
   if (!pin?.id || !String(pin.id).startsWith("nc-")) return 1;
   if (TIER_1_PIN_IDS.has(pin.id)) return 1;
-  if (
-    ["fixer", "gig", "ripperdoc", "corp", "club", "gang"].includes(pin.category)
-  ) {
+  if (["fixer", "gig", "ripperdoc", "corp", "club", "gang"].includes(pin.category)) {
     return 2;
   }
   return 3;
@@ -481,20 +480,12 @@ function createFlatIconTexture(THREE, categoryId, isGmOnly, isSelected) {
   ctx.save();
   drawBadgeShape(ctx, style.shape, cx, cy, r);
   ctx.lineWidth = isSelected ? 5.2 : style.isSolid ? 2.8 : 3.6;
-  ctx.strokeStyle = isSelected
-    ? "#ffffff"
-    : style.isSolid
-      ? "rgba(255, 255, 255, 0.52)"
-      : style.color;
+  ctx.strokeStyle = isSelected ? "#ffffff" : style.isSolid ? "rgba(255, 255, 255, 0.52)" : style.color;
   ctx.stroke();
   ctx.restore();
 
   // Crisp minimalist vector glyph inside badge
-  const glyphColor = isSelected
-    ? style.isSolid
-      ? style.glyphColor
-      : "#0a0e14"
-    : style.glyphColor;
+  const glyphColor = isSelected ? (style.isSolid ? style.glyphColor : "#0a0e14") : style.glyphColor;
 
   ctx.save();
   ctx.translate(cx, cy);
@@ -519,7 +510,9 @@ function createMinimalLabelTexture(THREE, title, colorHex, isSelected) {
   canvas.height = 136;
   const ctx = canvas.getContext("2d");
 
-  const text = String(title || "Marker").slice(0, 38).toUpperCase();
+  const text = String(title || "Marker")
+    .slice(0, 38)
+    .toUpperCase();
   ctx.font = '800 50px "Tektur", "Segoe UI", sans-serif';
   const metrics = ctx.measureText(text);
   const pillW = Math.min(984, Math.max(260, metrics.width + 92));
@@ -551,11 +544,11 @@ function createMinimalLabelTexture(THREE, title, colorHex, isSelected) {
   ctx.lineTo(x0, y0 + pillH);
   ctx.closePath();
   ctx.lineWidth = 4;
-  ctx.strokeStyle = isSelected ? "#fcee0a" : (colorHex || "#ff2844");
+  ctx.strokeStyle = isSelected ? "#fcee0a" : colorHex || "#ff2844";
   ctx.stroke();
 
   // Sharp left vertical accent stripe matching marker color
-  ctx.fillStyle = isSelected ? "#fcee0a" : (colorHex || "#ff2844");
+  ctx.fillStyle = isSelected ? "#fcee0a" : colorHex || "#ff2844";
   ctx.fillRect(x0, y0, 10, pillH);
 
   ctx.textAlign = "center";
@@ -659,11 +652,7 @@ export function buildDistrictHoloLabels(THREE, lang = "en") {
     dot.position.set(pos.x, 2.2, pos.z);
     group.add(dot);
 
-    fadeMaterials.push(
-      { mat, base: 0.96 },
-      { mat: lineMat, base: 0.85 },
-      { mat: dotMat, base: 0.95 },
-    );
+    fadeMaterials.push({ mat, base: 0.96 }, { mat: lineMat, base: 0.85 }, { mat: dotMat, base: 0.95 });
     disposables.push(tex, mat, lineGeom, lineMat, dotGeom, dotMat);
   }
 
@@ -730,6 +719,7 @@ export class Pins3DLayer {
     labelSprite.visible = false;
     labelSprite.renderOrder = 65;
     entry.root.add(labelSprite);
+    entry.labelKey = key;
     this._disposables.push(labelMat);
     entry.labelSprite = labelSprite;
     return labelSprite;
@@ -746,17 +736,36 @@ export class Pins3DLayer {
   }
 
   /**
-   * Rebuild flat icon sprites from the current visible pin array (ZERO sticks, ZERO hex frames!).
+   * Reuse existing sprites when selection or filters change.
    */
   setPins(pins, selectedPinId = null) {
-    this.#clearPins();
-
+    const previous = new Map(this._pinEntries.map((entry) => [entry.id, entry]));
+    const retained = new Set();
+    this._pinEntries = [];
+    this._hitMeshes = [];
+    this._disposables = [];
     const { THREE } = this;
     for (const pin of pins) {
       const isGmOnly = Boolean(pin.gmOnly);
       const colorHex = resolveCp2077IconColor(pin.category, isGmOnly);
       const isSelected = pin.id === selectedPinId;
       const tier = getPinLodTier(pin);
+      const cached = previous.get(pin.id);
+      if (
+        cached &&
+        cached.name === pin.name &&
+        cached.pin.category === pin.category &&
+        cached.colorHex === colorHex &&
+        cached.isSelected === isSelected &&
+        cached.pin.x === pin.x &&
+        cached.pin.y === pin.y &&
+        cached.pin.elevation === pin.elevation
+      ) {
+        retained.add(cached);
+        this._pinEntries.push(cached);
+        this._hitMeshes.push(cached.iconSprite);
+        continue;
+      }
       const world = pixelToWorld(pin.x, pin.y);
 
       // Float cleanly just above district rooftop level — zero tall poles!
@@ -780,8 +789,11 @@ export class Pins3DLayer {
 
       this.group.add(root);
       this._hitMeshes.push(iconSprite);
-      this._disposables.push(iconMat);
+
       this._pinEntries.push({
+        pin,
+        floatY,
+        height: heightFor(pin),
         id: pin.id,
         name: pin.name,
         colorHex,
@@ -793,6 +805,21 @@ export class Pins3DLayer {
         isSelected,
       });
     }
+    for (const entry of previous.values()) {
+      if (retained.has(entry)) continue;
+      entry.iconMat.dispose();
+      entry.labelSprite?.material.dispose();
+      entry.root.removeFromParent();
+      if (this._hoveredId === entry.id) this._hoveredId = null;
+    }
+    const used = new Set(this._pinEntries.map((p) => p.labelKey));
+    for (const [key, texture] of this._labelCache) {
+      if (!used.has(key)) {
+        texture.dispose();
+        this._labelCache.delete(key);
+      }
+    }
+    this._disposables = this._pinEntries.flatMap((e) => [e.iconMat, e.labelSprite?.material].filter(Boolean));
   }
 
   /**
@@ -802,7 +829,7 @@ export class Pins3DLayer {
     const visibleTargets = this._hitMeshes.filter(
       (obj) => obj.visible && obj.parent?.visible && (obj.material?.opacity ?? 1) > 0.15,
     );
-    if (visibleTargets.length === 0) return null;
+    if (!this.group.visible || visibleTargets.length === 0) return null;
     const hits = raycaster.intersectObjects(visibleTargets, false);
     if (hits.length === 0) return null;
     return hits[0].object?.userData?.pinId ?? null;
@@ -841,7 +868,7 @@ export class Pins3DLayer {
    * - Mid zoom (`camDist 68..112`): Tier 2 fades smoothly in!
    * - Close street zoom (`camDist < 68`): ALL 65+ Tier 3 pins appear smoothly!
    */
-  update(_elapsed, dt, camera, camDistance = null) {
+  update(_elapsed, dt, camera, camDistance = null, mode = "classic", scaleY = 1) {
     const zoomDist = camDistance ?? camera.position.length();
 
     for (const entry of this._pinEntries) {
@@ -858,7 +885,14 @@ export class Pins3DLayer {
         }
       }
 
-      const visible = lodAlpha > 0.04;
+      const modern = mode !== "classic";
+      const stock = entry.pin.authorId === "system" && entry.id.startsWith("nc-");
+      entry.root.position.y = modern ? entry.height * scaleY : entry.floatY;
+      if (modern && stock && !this._bypassLod) {
+        if (mode === "night" || zoomDist > 120) lodAlpha = 0;
+        else if (zoomDist > 106) lodAlpha *= Math.max(0, (120 - zoomDist) / 14);
+      }
+      const visible = lodAlpha > 0.04 && !(modern && entry.isSelected) && this.showIcons !== false;
       entry.root.visible = visible;
       if (!visible) continue;
 
