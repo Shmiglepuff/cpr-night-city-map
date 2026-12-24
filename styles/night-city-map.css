@@ -1662,3 +1662,109 @@ button.ncm-map-loading {
     padding: 2px;
   }
 }
+
+/* Wardrobe 2077 / map storefront */
+.ncm3d-overlay button.nc-fashion { display:flex; align-items:center; gap:7px; color:var(--nc-hot) }
+.ncm3d-overlay button.nc-open-store {
+ display:flex; align-items:flex-start; flex-direction:column; gap:4px;
+ width:100%; padding:11px 14px; text-align:left; font:15px var(--nc-type);
+ background:color-mix(in srgb,var(--store) 11%,#07111d); border:1px solid var(--store);color:var(--store);
+}
+.ncm3d-overlay .nc-open-store small {font:13px/1.35 "Segoe UI",sans-serif;color:#eef6ff}
+.ncm3d-overlay .nc-open-store:hover {background:color-mix(in srgb,var(--store) 23%,#07111d)}
+.ncm3d-overlay .ncm-shop {
+ color-scheme:dark; color:#f1f5fb; width:min(1020px,96vw); height:min(745px,94dvh);
+ position:fixed;inset:0; margin:auto; max-width:96vw; max-height:94dvh;
+ background:#0a111c; border:1px solid #495566; border-top:3px solid var(--store);
+ font:14px/1.35 var(--nc-type); padding:0; overflow:hidden; user-select:none;
+ --ns-dim:#a6b6c8; --ns-rule:1px solid #334053;box-shadow:0 20px 82px #000a;
+}
+.ncm-shop[open]{display:flex;flex-direction:column}
+.ncm-shop::backdrop{background:#010810b8;backdrop-filter:blur(4px)}
+.ncm-shop :is(button,input,select){min-height:0;min-width:0;box-shadow:none;text-transform:none;text-shadow:none}
+.ncm-shop :is(input[type=search],select),.ncm-shop button:not(.ns-buy) {
+ background:#111c29; color:#e4ecf7; border:var(--ns-rule); border-radius:0;
+ font:inherit; height:36px; margin:0;padding:0 10px;
+}
+.ncm-shop option {background:#0d1622;color:white}
+.ncm-shop input[type=search]::placeholder{color:var(--ns-dim)}
+.ncm-shop button:not(:disabled):hover,.ncm-shop :is(button,input,select):focus-visible {
+ border-color:var(--store);outline:1px solid var(--store);outline-offset:-1px;
+}
+.ncm-shop .ns-head {display:flex;align-items:center;gap:24px;padding:17px 22px;
+ background:linear-gradient(108deg,color-mix(in srgb,var(--store) 11%,#08101b),#0b1321 80%);border-bottom:var(--ns-rule)}
+.ncm-shop .ns-head strong{display:block;color:var(--store);font:bold clamp(21px,2.4vw,36px)/1.12 var(--nc-type);letter-spacing:.085em}
+.ncm-shop .ns-brand-line {font:15px "Segoe UI",sans-serif;color:#d4dfeb; border-left:1px solid #627082; padding:6px 0 6px 20px}
+.ncm-shop .ns-head small,.ncm-shop .ns-receipt small,.ncm-shop .ns-window small{font:11px/1.4 var(--nc-type);letter-spacing:.12em;text-transform:uppercase;color:var(--ns-dim)}
+.ncm-shop .ns-head .ns-close{margin-left:auto;width:36px;font:26px "Segoe UI",sans-serif}
+.ncm-shop .ns-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr)}
+.ncm-shop .ns-body>p{padding:24px}
+.ncm-shop .ns-catalog,.ncm-shop .ns-fit{display:flex;flex-direction:column;min-width:0;min-height:0}
+.ncm-shop .ns-catalog{padding:16px 18px 10px;gap:12px}
+.ncm-shop .ns-tools,.ncm-shop .ns-user,.ncm-shop .ns-pages,.ncm-shop .ns-pay{display:flex;align-items:center;gap:10px}
+.ncm-shop .ns-tools input,.ncm-shop .ns-user select{flex:1;width:0}
+.ncm-shop .ns-tools select{width:37%}
+.ncm-shop .ns-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(122px,1fr));gap:8px;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.ncm-shop .ns-grid button[data-item] {display:flex;flex-direction:column;align-items:stretch;min-width:0;height:auto;text-align:left;gap:3px;padding:6px 10px 8px;position:relative;background:linear-gradient(150deg,#192634,#0f1926 85%)}
+.ncm-shop .ns-grid button[aria-pressed=true] {border-color:var(--store);background:linear-gradient(150deg,color-mix(in srgb,var(--store) 17%,#0a1421),#111c27)}
+.ncm-shop .ns-grid button[aria-pressed=true]:after {content:"";position:absolute;inset:0 0 auto auto;border-right:13px solid var(--store);border-bottom:13px solid transparent}
+.ncm-shop .ns-photo{min-height:0;flex:1;display:grid;place-items:center;container-type:size;overflow:hidden}
+.ncm-shop .ns-photo div{height:min(100cqh,100cqw);aspect-ratio:1;position:relative}
+.ncm-shop .ns-photo img {visibility:hidden;position:absolute;max-width:none;max-height:none;height:auto;border:0}
+.ncm-shop .ns-grid button span{font:14px/1.19 "Segoe UI",sans-serif;min-height:2.38em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ncm-shop .ns-grid button b,.ncm-shop [data-wallet]{color:var(--store);font:600 14px var(--nc-type)}
+.ncm-shop .ns-pages{font-size:13px;color:var(--ns-dim)}
+.ncm-shop .ns-pages span:first-child{margin-right:auto}
+.ncm-shop .ns-pages button{height:30px;font:20px/1 sans-serif}
+.ncm-shop .ns-fit{border-left:var(--ns-rule);background:#0e1826}
+.ncm-shop .ns-user{padding:15px 16px}
+.ncm-shop .ns-window{position:relative;min-height:0;flex:1;
+ background:linear-gradient(#bddfff09 1px,transparent 1px) center/30px 30px,linear-gradient(90deg,#bddfff09 1px,transparent 1px) center/30px 30px,radial-gradient(ellipse at 50% 46%,color-mix(in srgb,var(--store) 23%,#0b1522),#070f1c);
+ border-block:var(--ns-rule);overflow:hidden}
+.ncm-shop .ns-window::before {position:absolute;content:"";bottom:4%;left:17%;width:66%;height:7%;border-radius:50%;border:1px solid var(--store);opacity:.5;box-shadow:0 0 15px color-mix(in srgb,var(--store) 35%,transparent)}
+.ncm-shop .ns-window small{position:absolute;top:10px;left:13px;color:var(--store);max-width:38%}
+.ncm-shop .ns-window button{position:absolute;bottom:10px;right:10px;font:15px "Segoe UI",sans-serif;height:30px}
+.ncm-shop .ns-doll{position:absolute;inset:0}
+.ncm-shop .ns-doll img{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;object-position:center;border:0}
+.ncm-shop .ns-receipt{padding:15px 18px 18px;display:grid;gap:6px;min-height:167px}
+.ncm-shop .ns-receipt strong{font:600 17px/1.2 "Segoe UI",sans-serif;min-height:2.4em;overflow-wrap:anywhere}
+.ncm-shop .ns-info{min-height:24px;font:14px/1.3 "Segoe UI",sans-serif;color:#c5d5e6}
+.ncm-shop .ns-info label{display:flex;align-items:center;gap:8px}
+.ncm-shop .ns-info .ok{color:#92ffba}
+.ncm-shop .ns-info .issue{color:#ffac98}
+.ncm-shop .ns-info input{appearance:auto;width:15px;height:15px;margin:0;accent-color:var(--store)}
+.ncm-shop .ns-info input:before,.ncm-shop .ns-info input:after{display:none}
+.ncm-shop .ns-pay button{height:41px}
+.ncm-shop .ns-pay .ns-buy{flex:1;background:var(--store);color:#07121b;font:600 15px var(--nc-type);border:0;clip-path:var(--nc-cut)}
+.ncm3d-overlay .ncm-shop .ns-pay .ns-buy:not(:disabled):hover{background:var(--store);color:#07121b;filter:brightness(1.13)}
+.ncm3d-overlay .ncm-shop .ns-grid button[data-item]:hover{border-color:var(--store);box-shadow:none;background:color-mix(in srgb,var(--store) 9%,#102131)}
+.ncm-shop .ns-close{align-self:center}
+.ncm-shop .ns-body > .ns-fit {overflow:auto}
+.ncm-shop .ns-window{min-height:110px}
+.ncm3d-overlay .ncm-shop button{white-space:normal}
+@media(max-width:980px){
+ .ncm3d-overlay .nc-fashion span,.ncm-shop .ns-brand-line{display:none}
+ .ncm-shop .ns-catalog{padding:10px;gap:8px}
+ .ncm-shop .ns-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:140px;grid-template-rows:repeat(5,140px)}
+ .ncm-shop .ns-head{padding:10px 14px}
+}
+@media(max-height:650px){
+ .ncm-shop .ns-head{padding:6px 14px}
+ .ncm-shop .ns-head strong{font-size:21px}
+ .ncm-shop .ns-user,.ncm-shop .ns-receipt{padding:8px 10px}
+ .ncm-shop .ns-receipt{min-height:135px}
+ .ncm-shop .ns-grid{grid-auto-rows:135px;grid-template-rows:repeat(3,minmax(125px,1fr))}
+}
+@media(max-width:670px){
+ .ncm-shop .ns-body {display:flex;flex-direction:column}
+ .ncm-shop .ns-catalog{flex:1}
+ .ncm-shop .ns-tools select{width:42%}
+ .ncm-shop .ns-fit{height:218px;display:grid;grid-template-columns:31% 1fr;grid-template-rows:50px 1fr;border-top:var(--ns-rule)}
+ .ncm-shop .ns-user{grid-area:1/1/2/3;padding:6px 10px}
+ .ncm-shop .ns-receipt{padding:6px 9px;min-height:0;overflow:auto}
+ .ncm-shop .ns-receipt strong{font-size:14px}
+ .ncm-shop .ns-window small{display:none}
+ .ncm-shop .ns-window button{padding:0 3px;bottom:0;right:0}
+ .ncm-shop .ns-grid{grid-template-rows:none;grid-auto-rows:135px}
+ .ncm3d-overlay .ncm3d-pin-card {width:min(360px,92vw)}
+}

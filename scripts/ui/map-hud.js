@@ -55,18 +55,32 @@ export class MapHud {
     if (Math.abs(this.v.z) > 1) return null;
     return [Math.round(((1 + this.v.x) * this.w) / 2), Math.round(((1 - this.v.y) * this.h) / 2)];
   }
+  // Resolve collisions at the original anchor. The fade depends on the gap
+  // in CSS pixels, so panning back to the same view gives the same layout.
+  reserveLabel(x, y, w, h, feather = 0, opacity = 1) {
+    const left = x - w / 2, bottom = y + h / 2;
+    let gap = Math.min(left - 12, this.w - 64 - x - w / 2, y - h / 2 - this.top, this.h - 62 - bottom);
+    if (this.target) gap = Math.min(gap, Math.max(left - 365, this.h - 350 - bottom));
+    if (gap < 0) return 0;
+    if (feather) opacity = Math.min(opacity, gap / feather);
+    for (const b of this.boxes) {
+      const room = Math.max(
+        Math.abs(x - b[0]) - (w + b[2]) / 2 - (feather ? 1 : 7),
+        Math.abs(y - b[1]) - (h + b[3]) / 2 - (feather ? 1 : 6),
+      );
+      if (!feather) {
+        if (room < 0) return 0;
+      } else if (room < feather) {
+        // Release space gradually as the higher-priority name fades out.
+        opacity = Math.min(opacity, Math.max(room / feather, 1 - 4 * (b[4] ?? 1)));
+        if (opacity <= 0) return 0;
+      }
+    }
+    if (opacity > 0) this.boxes.push([x, y, w, h, opacity]);
+    return opacity;
+  }
   fits(x, y, w, h) {
-    if (x - w / 2 < 12 || x + w / 2 > this.w - 64 || y - h / 2 < this.top || y + h / 2 > this.h - 62)
-      return false;
-    if (this.target && x - w / 2 < 365 && y + h / 2 > this.h - 350) return false;
-    if (
-      this.boxes.some(
-        (b) => Math.abs(x - b[0]) < (w + b[2]) / 2 + 7 && Math.abs(y - b[1]) < (h + b[3]) / 2 + 6,
-      )
-    )
-      return false;
-    this.boxes.push([x, y, w, h]);
-    return true;
+    return this.reserveLabel(x, y, w, h) > 0;
   }
   label(x, y, text, bg, fg) {
     const c = this.ctx,

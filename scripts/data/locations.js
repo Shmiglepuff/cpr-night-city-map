@@ -1263,6 +1263,7 @@ const original = [
 // Keep the 4.2.2 defaults for field-by-field comparison in existing worlds.
 export const ORIGINAL_LOCATIONS = new Map(original.map(p=>[p.id,p]));
 export const NIGHT_CITY_LOCATIONS=Object.freeze(original.map(p=>{
+ if(p.id==="nc-jig-jig-street")p={...p,district:{...p.district,ru:"Уэстбрук — Джапан-таун"}};
  const anchor=ANCHORS[p.id];
  if(!anchor)return p;
  const [x,y]=anchor;

@@ -4,6 +4,7 @@ import { BLOCK_VIEWS, FOOT_VIEWS } from "../data/views.js";
 import { toolsHTML, toggleLayer, syncButtons, updateMood, moods } from "./guide.js";
 import {Atlas} from "./atlas-ui.js";
 import { Operation } from "./operation.js";
+import { boutiqueAt, tagline } from "../data/boutiques.js";
 import { matchesPlace } from "../state/map-data.js";
 import { MODES, modePalette } from "../engine/presentation.js";
 /**
@@ -256,6 +257,7 @@ class NightCity3DOverlay {
    */
   close() {
     this.isOpen = false;
+    this.rootEl?.querySelector("dialog.ncm-shop")?.close();
     this.selectedPinId = null;
     this.movingPinId = null;
 
@@ -359,6 +361,8 @@ class NightCity3DOverlay {
     if (!this.isOpen || !this.engine) return;
     const allVisible = getVisiblePins();
     const filtered = this.#getFilteredPins(allVisible);
+    const store = this.rootEl?.querySelector("dialog.ncm-shop");
+    if (store && !allVisible.some(p=>p.id===store.dataset.shop && boutiqueAt(p))) store.close();
     if (this.selectedPinId && !allVisible.some((p) => p.id === this.selectedPinId)) {
       this.selectedPinId = null;
     }
@@ -486,6 +490,10 @@ class NightCity3DOverlay {
         <button type="button" class="ncm3d-pill ${this.sidebarOpen ? "is-active" : ""}" data-ncm-act="toggleSearch" title="${esc("CPR_NCM.controls.searchHint")}">
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
           <span data-ncm-pin-count>0</span>
+        </button>
+        <button type="button" class="ncm3d-pill nc-fashion" data-ncm-act="fashion" title="${esc("CPR_NCM.map.fashion")}" aria-label="${esc("CPR_NCM.map.fashion")}">
+         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M8 3Q12 9 16 3L22 6L20 12L17 11V21H7V11L4 12L2 6Z"/></svg>
+         <span>${esc("CPR_NCM.map.fashion")}</span>
         </button>
         ${
           canCreate
@@ -794,8 +802,20 @@ class NightCity3DOverlay {
       this.refreshPins();
       return;
     }
-    if (action === "stations") {
-      this.searchQuery = "NCART";
+    if (action === "stations" || action === "fashion") {
+      const clothes = action === "fashion";
+      if(clothes && this.sidebarOpen && this.searchQuery === tr("fashion")){
+        this.sidebarOpen = false;
+        return this.#handleAction("filterAll");
+      }
+      this.sidebarOpen = true;
+      if (clothes) {
+        this.#clearPlacementModes();
+        this.selectedPinId = null;
+        this.showIcons = true;
+        this.#syncMode();
+      }
+      this.searchQuery = clothes ? tr("fashion") : "NCART";
       this.onlyKeyPins = false;
       this.enabledCategories = new Set(PIN_CATEGORIES.map((c) => c.id));
       this.rootEl.querySelector("[data-ncm-search-input]").value = this.searchQuery;
@@ -929,6 +949,12 @@ class NightCity3DOverlay {
     const pin = getVisiblePins().find((p) => p.id === this.selectedPinId);
     if (!pin) return;
 
+    if (action === "shop" && boutiqueAt(pin)) {
+      const root = this.rootEl;
+      const { openBoutique } = await import("./boutique.js");
+      if (this.isOpen && root === this.rootEl && pin.id === this.selectedPinId) await openBoutique(root, pin.id);
+      return;
+    }
     if (action === "focus") {
       this.focusPin(pin.id);
       return;
@@ -1054,7 +1080,7 @@ class NightCity3DOverlay {
       counts.set(pin.category, (counts.get(pin.category) ?? 0) + 1);
     }
 
-    const allChecked = this.enabledCategories.size === PIN_CATEGORIES.length && !this.onlyKeyPins;
+    const allChecked = this.enabledCategories.size === PIN_CATEGORIES.length && !this.onlyKeyPins && !this.searchQuery;
     const soloHint = game.i18n.localize("CPR_NCM.controls.soloHint");
 
     const filterRows = PIN_CATEGORIES.map((c) => {
@@ -1084,7 +1110,7 @@ class NightCity3DOverlay {
             <span class="ncm3d-row-dot" aria-hidden="true"></span>
             <span class="ncm3d-row-text">
               <strong>${esc(pin.name)}</strong>
-              <small>${esc(pin.district)}</small>
+              <small>${boutiqueAt(pin) ? '<b style="color:var(--nc-hot)">'+esc(tr("fashion"))+'</b> · ' : ""}${esc(pin.district)}</small>
             </span>
           </button>
         `;
@@ -1203,6 +1229,7 @@ class NightCity3DOverlay {
     }
 
     const esc = (v) => foundry.utils.escapeHTML(String(v ?? ""));
+    const shop = boutiqueAt(pin);
     const cat = getCategory(pin.category);
     const allowPlayers = Boolean(game.settings.get(MODULE_ID, SETTINGS_KEYS.ALLOW_PLAYER_PINS));
     const canModify = canUserModifyPin(game.user, pin, allowPlayers);
@@ -1219,6 +1246,9 @@ class NightCity3DOverlay {
         </button>
       </div>
       ${pin.notes ? `<p class="ncm3d-card-notes">${esc(pin.notes)}</p>` : ""}
+      ${shop ? `<button type="button" class="nc-open-store" data-ncm-act="shop" style="--store:${shop[1]}">
+         <strong>${esc(tr("shopOpen"))} ↗</strong><small>${esc(tagline(shop,resolveLang()))}</small>
+       </button>` : ""}
       <div class="ncm3d-card-actions">
         <button type="button" class="ncm3d-mini ncm-focus" data-ncm-act="focus">${esc(tr("go"))} ↗</button>
         <button type="button" class="ncm3d-mini" data-ncm-act="ping">

@@ -16,7 +16,7 @@ const tint = (hex, t) =>
 
 // Clip each ground polygon at the camera near plane before dividing by w.
 // Offscreen vertices still matter when a large polygon fills the viewport.
-function project(h) {
+function groundProjector(h) {
   const v = h.camera.matrixWorldInverse.elements,
     p = h.camera.projectionMatrix.elements;
   const near = Math.max(0.08, h.camera.near * 1.05);
@@ -26,7 +26,7 @@ function project(h) {
     return [x * v[0] + z * v[8] + v[12], x * v[1] + z * v[9] + v[13], -(x * v[2] + z * v[10] + v[14])];
   };
   const screen = ([x, y, d]) => [((1 + (x * p[0]) / d) * h.w) / 2, ((1 - (y * p[5]) / d) * h.h) / 2];
-  return (points, closed = true) => {
+  const path = (points, closed = true) => {
     const arr = points.map(toView),
       out = new Path2D();
     let first = true;
@@ -49,14 +49,21 @@ function project(h) {
     if (closed) out.closePath();
     return out;
   };
+  // Project the exact same ground coordinates as the rims, including subpixel motion.
+  const point = (mid) => {
+    const view = toView(mid);
+    return view[2] >= near && view[2] <= h.camera.far ? screen(view) : null;
+  };
+  return { path, point };
 }
+
 export function drawAtlas(h, e, atlas) {
   if (!atlas) return;
   const { mode, blocks, labels, icons, zones } = atlas.prefs;
   if (!mode && !zones && !atlas.draft) return;
   const c = h.ctx,
     ru = h.lang === "ru",
-    path = project(h);
+    { path, point } = groundProjector(h);
   const dist = e.cameraRig.currentDistance,
     fade = Math.min(1, Math.max(0, (dist - 6) / 21));
   const name = (d) => (ru ? d.ru : d.en);
@@ -127,7 +134,8 @@ export function drawAtlas(h, e, atlas) {
       if (hot) line(rim, "#f6fcff", size * 1.6, alpha * 0.85, [2, 22]);
       c.restore();
       if (labels && (dist > 29 || hot)) {
-        const entry = [d.center, name(d).toUpperCase(), color, icons ? d.icon : "", true, hot, muted];
+        const visibility = hot ? fade : Math.min(1, (dist - 29) / 8);
+        const entry = [d.center, name(d).toUpperCase(), color, icons ? d.icon : "", true, hot, muted, visibility];
         if (hot) captions.unshift(entry);
         else captions.push(entry);
       }
@@ -169,27 +177,31 @@ export function drawAtlas(h, e, atlas) {
       c.stroke();
     }
   }
-  if (blocks && labels && mode && dist > 13 && (focus || dist < 153))
-    for (const d of districts.filter((d) => !focus || d.id === focus))
-      for (const b of d.blocks) {
-        captions.push([b.center, name(b), tint(atlas.palette[d.id] ?? d.color, 0.35), "", false]);
-      }
+  if (blocks && labels && mode && dist > 13 && (focus || dist < 161)) {
+    const visibility = Math.min(1, (dist - 13) / 6, focus ? 1 : (161 - dist) / 10);
+    for (const d of districts) {
+      if (focus && d.id !== focus) continue;
+      const color = tint(atlas.palette[d.id] ?? d.color, 0.35);
+      for (const b of d.blocks) captions.push([b.center, name(b), color, "", false, false, false, visibility]);
+    }
+  }
   c.globalAlpha = 1;
   const blocked = atlas.coverage();
   if (blocked) h.boxes.push(blocked);
-  for (const [mid, title, color, icon, large, hot, muted] of captions) {
-    const q = h.project(...mid);
+  for (const [mid, title, color, icon, large, hot, muted, visibility = 1] of captions) {
+    const q = point(mid);
     if (!q) continue;
     const text = title.length > 32 ? title.slice(0, 30) + "…" : title;
     c.font = (hot ? "bold 15px" : large ? "bold 13px" : "12px") + ' NCMDisplay, "Segoe UI", sans-serif';
     const w = Math.ceil(c.measureText(text).width) + (icon ? 40 : 19),
       height = hot ? 30 : large ? 26 : 21;
     const [x, y] = q;
-    let dy = [0, -23, 23].find((k) => h.fits(x, y + k, w, height));
-    if (dy === undefined) continue;
+    // Never move a name to clear another caption or a UI panel.
+    const opacity = h.reserveLabel(x, y, w, height, 6, visibility);
+    if (!opacity) continue;
     c.save();
-    c.translate(Math.round(x - w / 2), Math.round(y + dy - height / 2));
-    c.globalAlpha = muted ? 0.79 : 1;
+    c.translate(x - w / 2, y - height / 2);
+    c.globalAlpha = opacity * (muted ? 0.79 : 1);
     const ink =
       hot &&
       parseInt(color.slice(1, 3), 16) * 0.299 +
@@ -210,9 +222,9 @@ export function drawAtlas(h, e, atlas) {
     if (large) {
       c.strokeStyle = hot ? ink : color;
       c.lineWidth = hot ? 1.5 : 1;
-      c.globalAlpha = hot ? 0.97 : muted ? 0.35 : 0.64;
+      c.globalAlpha = opacity * (hot ? 0.97 : muted ? 0.35 : 0.64);
       c.stroke();
-      c.globalAlpha = muted ? 0.8 : 1;
+      c.globalAlpha = opacity * (muted ? 0.8 : 1);
     }
     c.fillStyle = hot ? ink : color;
     c.fillRect(0, 0, large ? 3 : 2, height);
