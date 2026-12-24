@@ -6,6 +6,74 @@ import { roadGraph } from "../scripts/engine/road-graph.js";
 import { withAccessRoads } from "../scripts/engine/access-roads.js";
 import { NIGHT_CITY_LOCATIONS } from "../scripts/data/locations.js";
 import { classify } from "../scripts/combat.js";
+import { MapHud } from "../scripts/ui/map-hud.js";
+import { drawAtlas } from "../scripts/ui/atlas-draw.js";
+import { pixelToWorld } from "../scripts/engine/coords.js";
+import { PerspectiveCamera, Vector3 } from "../vendor/three.module.min.js";
+
+test("the HUD fades a crowded caption in place and preserves hard exclusions for buttons", () => {
+  const h = Object.assign(Object.create(MapHud.prototype), { w: 1000, h: 700, top: 76, boxes: [] });
+  const visibility = (x) => {
+    h.boxes = [[350, 240, 100, 26]];
+    const alpha = h.reserveLabel(x, 240, 100, 26, 6);
+    if (alpha) assert.deepEqual(h.boxes.at(-1).slice(0, 2), [x, 240]);
+    return alpha;
+  };
+  assert.deepEqual([448, 454, 457, 454, 448].map(visibility), [0, 0.5, 1, 0.5, 0]);
+  assert.equal(h.reserveLabel(500, 88, 100, 26, 6), 0);
+  assert.equal(h.reserveLabel(500, 92, 100, 26, 6), 0.5);
+  h.target = {};
+  assert.equal(h.fits(180, 400, 90, 30), false);
+  assert.equal(h.fits(650, 400, 90, 30), true);
+  assert.equal(h.fits(650, 400, 90, 30), false);
+});
+
+test("district and block names follow the unrounded map projection from every bearing", (t) => {
+  const noop = () => {};
+  const old = globalThis.Path2D;
+  t.after(() => {
+    if (old) globalThis.Path2D = old;
+    else delete globalThis.Path2D;
+  });
+  globalThis.Path2D = class {
+    moveTo() {}
+    lineTo() {}
+    closePath() {}
+    addPath() {}
+  };
+  const names = new Map(districts.flatMap(d => [
+    [d.en.toUpperCase(), d.center], ...d.blocks.map(b => [b.en, b.center]),
+  ]));
+  const camera = new PerspectiveCamera(50, 16 / 9, 0.1, 800);
+  const seen = new Set();
+  let left, top;
+  const ctx = {
+    save: noop, restore: noop, stroke: noop, clip: noop, setLineDash: noop,
+    fill: noop, beginPath: noop, closePath: noop, fillRect: noop, moveTo: noop, lineTo: noop,
+    measureText: () => ({width: 62}),
+    translate(x, y) { left = x; top = y; },
+    fillText(title, x, y) {
+      const p = pixelToWorld(...names.get(title));
+      const q = new Vector3(p.x, 0, p.z).project(camera);
+      // The text center has the same 1px / 0.5px inset for all icon-free plates.
+      assert.ok(Math.abs(left + x - 1 - (1 + q.x) * 800) < 1e-6, title);
+      assert.ok(Math.abs(top + y - 0.5 - (1 - q.y) * 450) < 1e-6, title);
+      seen.add(title);
+    },
+  };
+  const hud = Object.assign(Object.create(MapHud.prototype), {camera, ctx, w:1600, h:900, top:76, lang:"en"});
+  const atlas = {prefs:{mode:1,labels:true,blocks:true}, palette:{},coverage:()=>[1350,160,310,88]};
+  for (const [x, y, z] of [[20,136,68],[-38,105,24],[0,128,0.01],[75,84,38]]) {
+    camera.position.set(x, y, z);
+    camera.lookAt(x * 0.21, 0, z * 0.15);
+    camera.updateMatrixWorld();
+    hud.boxes = [];
+    drawAtlas(hud, {cameraRig:{currentDistance:128}}, atlas);
+  }
+  assert.ok(seen.size > 20);
+  assert.ok(seen.has("WATSON") && seen.has("Kabuki"));
+});
+
 test("territories have unique colors, closed shapes and bilingual names", () => {
   assert.equal(districts.length, 9);
   assert.equal(new Set(districts.map((x) => x.color)).size, 9);
