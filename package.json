@@ -1,6 +1,6 @@
 {
   "name": "cpr-night-city-map",
-  "version": "4.17.1",
+  "version": "4.17.2",
   "description": "Night City 2077 for Foundry VTT 14. WebGL map with Agent, Night Shift and Classic modes, bilingual search, Blender landmarks, shared GM operation overlays, linked pins and multiplayer pings.",
   "type": "module",
   "license": "MIT",

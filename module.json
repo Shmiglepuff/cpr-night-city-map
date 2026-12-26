@@ -2,7 +2,7 @@
   "id": "cpr-night-city-map",
   "title": "Night City 3D Interactive Map (Cyberpunk RED)",
   "description": "Night City 2077 for Foundry VTT 14. WebGL map with Agent, Night Shift and Classic modes, bilingual search, Blender landmarks, shared GM operation overlays, linked pins and multiplayer pings.",
-  "version": "4.17.1",
+  "version": "4.17.2",
   "compatibility": {
     "minimum": "14",
     "verified": "14.361",
@@ -21,7 +21,7 @@
         "type": "system",
         "compatibility": {
           "minimum": "0.95.0",
-          "verified": "0.102.1"
+          "verified": "0.106.1"
         }
       }
     ]
