@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { shops, boutiqueAt } from "../scripts/data/boutiques.js";
+import { shops, boutiqueAt, brandName } from "../scripts/data/boutiques.js";
 import { NIGHT_CITY_LOCATIONS } from "../scripts/data/locations.js";
 import { matchesPlace } from "../scripts/state/map-data.js";
 import { collectionOf, stockFor } from "../scripts/state/boutique-stock.js";
@@ -156,4 +156,17 @@ test("an interrupted document update rolls back the item and releases the lock",
   assert.deepEqual(actor.inventory, []);
   actor.update = update;
   assert.equal(await purchase(opts), "success");
+});
+
+test("Russian garment labels preserve brand selection, shop and signature ordering", () => {
+  const localized = { ...item, title: "Накидка «Дзингудзи»", catalogTitle: item.title };
+  const ordinary = { ...item, title: "Платье", catalogTitle: "Dress", archetype: "outer-dress" };
+  assert.equal(collectionOf(localized), pin.id);
+  assert.deepEqual(stockFor(pin.id, [ordinary, localized]), [localized, ordinary]);
+  for (const [id, shop] of shops) {
+    const name = brandName(shop, "ru");
+    assert.doesNotMatch(name, /[a-z]/i);
+    assert.equal(brandName(shop, "en"), shop[0]);
+    assert.ok(matchesPlace({ ...pin, id }, name));
+  }
 });
