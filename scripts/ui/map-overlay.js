@@ -134,6 +134,22 @@ class NightCity3DOverlay {
    *
    * @param {{ focusPinId?: string }} [options]
    */
+  showDay(day) {
+    if(!this.isOpen||!this.atlas)return;
+    if(this.atlas.schedule.editor||this.atlas.draft){
+      ui.notifications.info(resolveLang()==="ru"?"Сначала завершите редактирование":"Finish editing first");
+      return;
+    }
+    this.operation.open=false;
+    this.operation.refresh();
+    this.paletteOpen=false;
+    this.#renderPalettePopover();
+    if(this.atlas.tab!=="date")this.engine?.setPlaceMode(false);
+    this.atlas.tab="date";
+    this.atlas.schedule.focus(day);
+    this.atlas.render();
+  }
+
   open(options = {}) {
     if (this.isOpen && this.rootEl?.isConnected) {
       if (options.focusPinId) this.focusPin(options.focusPinId);
@@ -169,7 +185,7 @@ class NightCity3DOverlay {
       event.stopPropagation();
       event.stopImmediatePropagation();
 
-      if (this.atlas?.escape())return;
+      if (this.atlas?.busy || this.atlas?.escape()) return;
       if (this.operation.tool) {
         this.operation.stop();
         return;

@@ -2,6 +2,7 @@
  * Module settings registration for Foundry VTT v14.
  */
 
+import { rebaseCalendar } from "./calendar.js";
 import { MODULE_ID, SETTINGS_KEYS } from "./data/constants.js";
 import nightCityOverlay from "./ui/map-loader.js";
 
@@ -12,7 +13,7 @@ export function registerModuleSettings() {
     ["cityEpoch",Number,Date.UTC(2077,0,1)/1000],["travelRules",Object,{}]
   ])game.settings.register(MODULE_ID,key,{
     scope:key==="atlasView"?"client":"world",config:false,type,default:value,
-    ...(key==="atlasView"?{}:{onChange:update}),
+    ...(key==="atlasView"?{}:{onChange:()=>{if(key==="cityEpoch")rebaseCalendar();update();}}),
   });
   game.settings.register(MODULE_ID, SETTINGS_KEYS.MODE, {
     scope: "client",

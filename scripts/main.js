@@ -3,6 +3,7 @@
  * Interactive Map built with Three.js for Foundry VTT v14.
  */
 
+import { registerAgenda } from "./calendar.js";
 import {registerCombat,previewEffect} from "./combat.js";
 import { MODULE_ID } from "./data/constants.js";
 import { registerModuleSettings } from "./settings.js";
@@ -15,6 +16,7 @@ import { syncTopBarDock } from "./ui/top-bar.js";
 Hooks.once("init", () => {
   registerModuleSettings();
   registerCombat();
+  registerAgenda();
   registerKeybindings();
   registerUiHooks();
 

@@ -1,3 +1,5 @@
+import { CalendarView } from "./calendar-view.js";
+import { agendaHook } from "../calendar.js";
 import { MODULE_ID as ID } from "../data/constants.js";
 import { getVisiblePins } from "../state/pin-store.js";
 import {
@@ -8,7 +10,6 @@ import {
   travel,
   cleanZones,
   validRing,
-  epoch,
   stamp,
   dateAt,
 } from "../state/atlas.js";
@@ -19,7 +20,6 @@ import { syncButtons } from "./guide.js";
 const get = (k) => game.settings.get(ID, k);
 const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
 const now = () => Number(game.time.worldTime) || 0;
-const day = (s) => s.toISOString().slice(0, 10);
 const btn = (key, text, active = false, title = "") =>
   '<button type="button" data-at="' +
   key +
@@ -53,6 +53,7 @@ export class Atlas {
     const ru = this.h.lang === "ru";
     this.t = (r, en) => (ru ? r : en);
     this.ru = ru;
+    this.schedule = new CalendarView(this);
     this.panel = document.createElement("section");
     this.panel.className = "nca";
     this.prefs = { ...initPrefs, ...get("atlasView") };
@@ -70,7 +71,11 @@ export class Atlas {
       this.action(el.dataset.at)
         .catch((error) => {
           console.error(error);
-          ui.notifications.warn(this.t("Не удалось сохранить изменения", "Could not save changes"));
+          ui.notifications.warn(
+            el.dataset.at.startsWith("cal-")
+              ? esc(error.message)
+              : this.t("Не удалось сохранить изменения", "Could not save changes"),
+          );
         })
         .finally(() => (this.busy = false));
     });
@@ -78,6 +83,7 @@ export class Atlas {
       this.change(e.target).catch((err) => ui.notifications.warn(err.message)),
     );
     this.panel.addEventListener("input", (e) => {
+      this.schedule.read(e.target);
       const { value, dataset } = e.target;
       if (dataset.key === "name" && this.draft) this.draft.name = value;
       if (dataset.key === "color" && this.draft) {
@@ -105,6 +111,10 @@ export class Atlas {
     this.panel.addEventListener("pointerleave", this.onLeave);
     this.panel.addEventListener("focusin", preview);
     this.panel.addEventListener("focusout", this.onLeave);
+    this.agendaHook = Hooks.on(agendaHook, () => {
+      if (this.tab === "date" && !this.schedule.editor && !this.panel.querySelector("[data-set]:focus"))
+        this.render();
+    });
     this.hook = Hooks.on("updateWorldTime", () => this.clock());
     this.combatHooks = ["updateCombat", "deleteCombat", "createCombat"].map((key) => [
       key,
@@ -127,6 +137,7 @@ export class Atlas {
     this.surface?.removeEventListener("pointerleave", this.onLeave);
     for (const [k, f] of this.combatHooks) Hooks.off(k, f);
     Hooks.off("updateWorldTime", this.hook);
+    Hooks.off(agendaHook, this.agendaHook);
     this.h.atlas = null;
     this.panel.remove();
   }
@@ -142,11 +153,19 @@ export class Atlas {
   }
   clock() {
     const field = this.panel.querySelector("[data-now]");
+    const display = this.panel.querySelector(".cal-clock");
+    if (display) display.textContent = stamp(this.date).slice(11);
     if (field) field.textContent = stamp(this.date).slice(11);
     const a = this.panel.querySelector("[data-arrival]");
     if (a && this.selected && !this.h.trip?.advanced)
       a.textContent = stamp(dateAt(now() + 60 * this.selected.minutes, get("cityEpoch")));
-    if (this.tab === "date" && !this.panel.querySelector("[data-set]:focus")) this.render();
+    if (
+      this.tab === "date" &&
+      !this.schedule.editor &&
+      !this.panel.querySelector("[data-set]:focus") &&
+      this.lastDate !== stamp(this.date)
+    )
+      this.render();
   }
   refresh() {
     this.zones = cleanZones(get("cityZones"));
@@ -163,6 +182,10 @@ export class Atlas {
   }
   escape() {
     if (!this.tab || !this.panel.offsetWidth) return false;
+    if (this.tab === "date" && this.schedule.closeEditor()) {
+      this.render();
+      return true;
+    }
     if (this.draft) {
       this.draft = null;
       this.map.engine.setPlaceMode(false);
@@ -228,6 +251,7 @@ export class Atlas {
     await game.settings.set(ID, key, value);
   }
   async change(el) {
+    if (el.dataset.cal === "quest") this.schedule.job(el);
     const k = el.dataset.key;
     if (k === "mode" || k === "zones") {
       this.prefs[k] = Number(el.value);
@@ -253,6 +277,7 @@ export class Atlas {
   async action(key) {
     const [cmd, arg] = key.split(":"),
       t = this.t;
+    if (cmd.startsWith("cal-") || cmd === "month" || cmd === "today") return this.schedule.action(cmd, arg);
     if (cmd === "close") {
       this.escape();
       return;
@@ -271,7 +296,7 @@ export class Atlas {
         this.map.engine.setPlaceMode(false);
       }
       this.tab = arg;
-      this.month = null;
+      this.schedule.reset();
       if (arg !== "trip" && this.h.trip && !this.h.trip.end) this.map.engine.setPlaceMode(false);
       if (arg === "trip" && this.h.trip && !this.h.trip.end) this.map.engine.setPlaceMode(true);
     } else if (cmd === "switch") {
@@ -294,11 +319,6 @@ export class Atlas {
     } else if (cmd === "reset-stop") {
       this.h.trip = { start: this.h.trip.start };
       this.map.engine.setPlaceMode(true);
-    } else if (cmd === "month") {
-      this.month = this.month ?? this.date;
-      this.month = new Date(Date.UTC(this.month.getUTCFullYear(), this.month.getUTCMonth() + Number(arg), 1));
-    } else if (cmd === "today") {
-      this.month = null;
     } else if (cmd === "external") {
       await globalThis.SimpleCalendar?.api?.showCalendar?.();
       return;
@@ -375,7 +395,7 @@ export class Atlas {
         )
           return;
         await this.world("cityEpoch", Date.parse(value + "Z") / 1000 - Math.floor(now()));
-        this.month = null;
+        this.schedule.reset();
       }
       if (cmd === "advance") {
         const minutes = arg === "trip" ? this.selected?.minutes : Number(arg);
@@ -397,7 +417,7 @@ export class Atlas {
           this.h.trip.advanced = true;
           this.h.trip.arrival = stamp(this.date);
         }
-        this.month = null;
+        if (this.tab === "date") this.schedule.focus(stamp(this.date).slice(0, 10));
       }
     }
     this.render();
@@ -665,54 +685,6 @@ export class Atlas {
       "</div>"
     );
   }
-  calendar() {
-    const t = this.t,
-      d = this.date,
-      month = this.month ?? d;
-    const first = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth(), 1));
-    let html =
-      '<div class="nca-row">' +
-      btn("month:-1", "‹") +
-      "<strong>" +
-      first.toLocaleDateString(this.ru ? "ru" : "en", { timeZone: "UTC", month: "long", year: "numeric" }) +
-      "</strong>" +
-      btn("month:1", "›") +
-      '</div><div class="nca-month">';
-    for (const dow of t("Пн Вт Ср Чт Пт Сб Вс", "Mo Tu We Th Fr Sa Su").split(" "))
-      html += "<small>" + dow + "</small>";
-    for (let k = 0; k < (first.getUTCDay() + 6) % 7; k++) html += "<span></span>";
-    while (first.getUTCMonth() === month.getUTCMonth()) {
-      html +=
-        '<span class="' + (day(first) === day(d) ? "nca-today" : "") + '">' + first.getUTCDate() + "</span>";
-      first.setUTCDate(first.getUTCDate() + 1);
-    }
-    html += "</div>" + btn("today", t("Сегодня", "Today") + " · " + stamp(d), true);
-    if (globalThis.SimpleCalendar?.api?.showCalendar) html += btn("external", "Simple Calendar ↗");
-    if (this.gm) {
-      html +=
-        '<div class="nca-row">' +
-        [10, 60, 1440]
-          .map((v, i) =>
-            btn("advance:" + v, t(["+10 мин", "+1 час", "+1 день"][i], ["+10 min", "+1 h", "+1 day"][i])),
-          )
-          .join("") +
-        "</div>";
-      html +=
-        "<h4>" +
-        t("Дата кампании", "Campaign date") +
-        '</h4><div class="nca-row"><input type="datetime-local" data-set value="' +
-        stamp(d).replace(" ", "T") +
-        '">' +
-        btn("set-date", "✓", false, t("Задать дату", "Set date")) +
-        "</div><p>" +
-        t(
-          "Дата привязана ко времени мира. Изменение даты здесь сохраняет сроки эффектов.",
-          "Date follows world time. Changing the date here preserves effect timers.",
-        ) +
-        "</p>";
-    }
-    return html;
-  }
   render(reset = false) {
     const t = this.t,
       tab = this.tab,
@@ -746,7 +718,7 @@ export class Atlas {
         : tab === "fare"
           ? this.rules(reset)
           : tab === "date"
-            ? this.calendar()
+            ? this.schedule.html()
             : tab
               ? this.layers()
               : "";
@@ -754,11 +726,16 @@ export class Atlas {
       tab === "fare" ? t("Тарифы и скорость", "Fares & speeds") : tabs.find(([k]) => k === target)?.[1];
     const y = this.panel.querySelector("article")?.scrollTop ?? 0;
     this.highlight();
+    this.panel.classList.toggle("cal-open", tab === "date");
+    if (tab === "date") this.lastDate = stamp(this.date);
+    const oldList = this.panel.querySelector(".cal-right");
+    const scroll = oldList?.scrollTop ?? 0;
+    const mode = this.schedule.editor ? "edit" : this.schedule.view + this.schedule.day;
     this.panel.innerHTML =
       head +
       (content
         ? "<article><header>" +
-          title +
+          (tab === "date" ? this.schedule.banner() : title) +
           btn("close", "×", false, t("Закрыть", "Close")) +
           "</header>" +
           content +
@@ -766,6 +743,9 @@ export class Atlas {
         : "");
     if (this.previous === tab && this.panel.querySelector("article"))
       this.panel.querySelector("article").scrollTop = y;
+    const right = this.panel.querySelector(".cal-right");
+    if (right && mode === this.listMode) right.scrollTop = scroll;
+    this.listMode = mode;
     this.previous = tab;
     this.map.engine?.wake();
   }

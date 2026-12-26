@@ -94,6 +94,7 @@ export default {
   refreshPins() {
     overlay?.refreshPins();
   },
+  openDay(day){overlay?.showDay(day)},
   refreshAtlas(){overlay?.atlas?.refresh()},
   refreshPlan() {
     overlay?.refreshPlan();
