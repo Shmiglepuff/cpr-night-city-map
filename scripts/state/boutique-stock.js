@@ -11,7 +11,12 @@ const couture = "nc-jinguji",
   combat = "nc-dogtown-stadium",
   dust = "nc-aldecaldos-camp";
 
-export function collectionOf({ title, archetype: a, style }) {
+// Do not reassign garments when the player changes interface language.
+// Earlier system versions only expose the original title.
+const catalogTitle = (item) => item.catalogTitle ?? item.title;
+export function collectionOf(item) {
+  const { archetype: a, style } = item;
+  const title = catalogTitle(item);
   if (/jinguji/i.test(title)) return couture;
   if (/avante|arasaka|kang tao|corpo(?:rate|rat)?\b|counterintel|executive/i.test(title)) return office;
   if (/valentino|heywood|padre\b|santo padre|el coyote|muertos|cholo|santa muerte|matador/i.test(title))
@@ -72,8 +77,7 @@ export function collectionOf({ title, archetype: a, style }) {
   return street;
 }
 
-// The native item titles are in English. Keep them intact in the inventory
-// and also index the silhouettes by their everyday Russian names.
+// Index silhouettes by their everyday Russian names as well as item titles.
 const names = {
   helmet: "Шлем",
   motohelmet: "Мотошлем",
@@ -131,9 +135,9 @@ const names = {
   corpo: "Корпоративный костюм",
   hospital: "Больничная одежда",
   diving: "Гидрокостюм",
-  police: "Форма NCPD",
+  police: "Полицейская форма",
   prison: "Тюремная роба",
-  trauma: "Форма Trauma Team",
+  trauma: "Форма «Травма Тим»",
 };
 export function garmentName(item) {
   if (item.archetype === "feet-formal") return "Туфли";
@@ -163,7 +167,7 @@ export function stockFor(id, items) {
     .filter((it) => collectionOf(it) === id)
     .sort(
       (a, b) =>
-        Number(signature.test(b.title)) - Number(signature.test(a.title)) ||
+        Number(signature.test(catalogTitle(b))) - Number(signature.test(catalogTitle(a))) ||
         order.indexOf(a.slot) - order.indexOf(b.slot),
     )
     .map((it) => {

@@ -1,4 +1,4 @@
-import { boutiqueAt } from "../data/boutiques.js";
+import { boutiqueAt, brandName } from "../data/boutiques.js";
 import { NIGHT_CITY_LOCATIONS, ORIGINAL_LOCATIONS } from "../data/locations.js";
 import { clampPixel } from "../engine/coords.js";
 const index = new Map(NIGHT_CITY_LOCATIONS.map((p) => [p.id, p]));
@@ -39,7 +39,8 @@ export function matchesPlace(pin, query) {
   if (/^(одежда|clothing)$/i.test(query.trim())) return Boolean(shop);
   const loc = pin.authorId === "system" && index.get(pin.id);
   const words = [pin.name, pin.district, pin.notes];
-  if (shop) words.push("Бутик магазин одежды гардероб boutique wardrobe clothing shop", shop[0], shop[2], shop[3]);
+  if (shop) words.push("Бутик магазин одежды гардероб boutique wardrobe clothing shop",
+    shop[0], brandName(shop, "ru"), shop[2], shop[3]);
   if (loc) words.push(...Object.values(loc.name), ...Object.values(loc.district));
   if (/dogtown|дог-таун/i.test(pin.district)) words.push("Пёсий город Dogtown Догтаун Дог-Таун");
   return fold(words.join(" ")).includes(fold(query));

@@ -1,4 +1,4 @@
-import { boutiqueAt, tagline } from "../data/boutiques.js";
+import { boutiqueAt, brandName, tagline } from "../data/boutiques.js";
 import { getVisiblePins, resolveLang } from "../state/pin-store.js";
 import { stockFor, garmentName } from "../state/boutique-stock.js";
 import { canShop, loadWardrobe, previewState, purchase } from "../state/boutique-purchase.js";
@@ -57,7 +57,7 @@ export async function openBoutique(root, shopId) {
   const pin = pinNow(),
     shop = boutiqueAt(pin);
   if (!shop || root.querySelector("dialog.ncm-shop")) return;
-  const [brand, tone] = shop;
+  const brand = brandName(shop, resolveLang()), tone = shop[1];
   const dlg = document.createElement("dialog");
   dlg.className = "ncm-shop";
   dlg.dataset.shop = shopId;
@@ -191,13 +191,16 @@ export async function openBoutique(root, shopId) {
       fit();
       receipt();
     }
+    const fold = (text) => text.toLowerCase().replaceAll("ё", "е");
+    const index = new Map(items.map((it) => [
+      it.id, fold([it.title, it.searchText, tr(it.slot), garmentName(it)].join(" ")),
+    ]));
     function grid() {
-      const query = $("[data-search]").value.toLowerCase().trim();
+      const words = fold($("[data-search]").value).trim().split(/\s+/).filter(Boolean);
       const results = items.filter(
         (it) =>
           (slot === "allWear" || it.slot === slot) &&
-          (!query ||
-            (it.searchText + " " + tr(it.slot) + " " + garmentName(it)).toLowerCase().includes(query)),
+          words.every((word) => index.get(it.id).includes(word)),
       );
       const pages = Math.max(1, Math.ceil(results.length / pageSize));
       page = Math.min(pages - 1, Math.max(0, page));

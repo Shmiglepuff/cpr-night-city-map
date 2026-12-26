@@ -17,7 +17,7 @@ export const shops = new Map([
   ],
   [
     "nc-time-machine",
-    ["TIME MACHINE", "#ff6868", "Винтаж, рок и мерч SAMURAI", "Vintage, rock & SAMURAI merch"],
+    ["TIME MACHINE", "#ff6868", "Винтаж, рок и мерч «Самурая»", "Vintage, rock & SAMURAI merch"],
   ],
   [
     "nc-arroyo-market",
@@ -43,4 +43,20 @@ export function boutiqueAt(pin) {
 }
 export function tagline(shop, lang) {
   return shop[lang === "ru" ? 2 : 3];
+}
+
+const brandsRu = new Map([
+  ["JINGUJI", "ДЗИНГУДЗИ"],
+  ["AVANTE", "АВАНТЕ"],
+  ["KABUKI", "КАБУКИ"],
+  ["JIG-JIG", "ДЖИГ-ДЖИГ"],
+  ["DICKY’S", "У ДИККИ"],
+  ["TIME MACHINE", "МАШИНА ВРЕМЕНИ"],
+  ["ARROYO", "АРРОЙО"],
+  ["GRAND IMPERIAL", "ГРАНД ИМПЕРИАЛ"],
+  ["EBM MARKET", "РЫНОК НА СТАДИОНЕ"],
+  ["ALDECALDOS", "АЛЬДЕКАЛЬДО"],
+]);
+export function brandName(shop, lang) {
+  return lang === "ru" ? brandsRu.get(shop[0]) ?? shop[0] : shop[0];
 }
